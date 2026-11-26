@@ -1,0 +1,20 @@
+{
+  "name": "GoldVest — Buyback & Jual Beli Logam Mulia Syariah",
+  "short_name": "GoldVest",
+  "description": "Kalkulator buyback emas 10 detik, tabel harga harian 8 merek logam mulia, stok ready, dan layanan COD aman Syariah Jakarta & Bekasi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F6EE",
+  "theme_color": "#131B36",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

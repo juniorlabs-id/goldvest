@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="GoldVest — Buyback &amp; Jual Beli Logam Mulia Syariah Jakarta Bekasi">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E152B"/>
+      <stop offset="60%" stop-color="#131B36"/>
+      <stop offset="100%" stop-color="#1D2A52"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EED286"/>
+      <stop offset="50%" stop-color="#CFA84A"/>
+      <stop offset="100%" stop-color="#A67E26"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1060" cy="110" r="240" fill="#CFA84A" opacity="0.08"/>
+  <circle cx="140" cy="560" r="190" fill="#CFA84A" opacity="0.06"/>
+  <rect x="72" y="64" width="1056" height="502" rx="28" fill="none" stroke="url(#gold)" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- Brand Emblem -->
+  <rect x="116" y="112" width="76" height="76" rx="18" fill="#0B1022" stroke="url(#gold)" stroke-width="2.5"/>
+  <text x="154" y="160" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="30" font-weight="800" fill="url(#gold)">GV</text>
+  <text x="212" y="146" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="28" font-weight="800" fill="#FFFFFF" letter-spacing="1">GOLDVEST</text>
+  <text x="212" y="176" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="16" font-weight="600" fill="#E7C873" letter-spacing="2">LOGAM MULIA SYARIAH • JAKARTA &amp; BEKASI</text>
+
+  <!-- Main Headline -->
+  <text x="116" y="278" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="54" font-weight="800" fill="#FFFFFF">Tahu Nilai Emasmu</text>
+  <text x="116" y="344" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="54" font-weight="800" fill="url(#gold)">dalam 10 Detik.</text>
+  <text x="116" y="402" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="24" font-weight="400" fill="#CBD5E1">Buyback &amp; Jual Beli 8 Merek Emas Batangan • COD Aman Yadan Bi Yadin</text>
+
+  <!-- Brand Pills -->
+  <g font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" font-weight="700" fill="#F8F6EE">
+    <rect x="116" y="446" width="110" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="171" y="474" text-anchor="middle">Antam</text>
+    <rect x="238" y="446" width="126" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="301" y="474" text-anchor="middle">Galeri 24</text>
+    <rect x="376" y="446" width="90" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="421" y="474" text-anchor="middle">UBS</text>
+    <rect x="478" y="446" width="146" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="551" y="474" text-anchor="middle">Lotus Archi</text>
+    <rect x="636" y="446" width="136" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="704" y="474" text-anchor="middle">King Halim</text>
+    <rect x="784" y="446" width="116" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="842" y="474" text-anchor="middle">Emasku</text>
+    <rect x="912" y="446" width="166" height="44" rx="22" fill="#1E294D" stroke="#CFA84A" stroke-opacity="0.5"/>
+    <text x="995" y="474" text-anchor="middle">Waris &amp; BSI</text>
+  </g>
+</svg>

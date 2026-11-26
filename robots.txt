@@ -1,0 +1,8 @@
+# GoldVest robots.txt — SEO Google & Bing Indexing
+# Ganti goldvest.id dengan domain produksi Anda sebelum deploy
+
+User-agent: *
+Allow: /
+Disallow: /404.html
+
+Sitemap: https://goldvest.vercel.app/sitemap.xml

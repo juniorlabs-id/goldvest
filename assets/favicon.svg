@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo GoldVest">
+  <defs>
+    <linearGradient id="gvGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7C873"/>
+      <stop offset="50%" stop-color="#CFA84A"/>
+      <stop offset="100%" stop-color="#9A7624"/>
+    </linearGradient>
+    <linearGradient id="gvNavy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E294D"/>
+      <stop offset="100%" stop-color="#0E152B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#gvNavy)"/>
+  <path d="M32 9L51 16.5V31.5C51 43.2 42.9 51.8 32 55C21.1 51.8 13 43.2 13 31.5V16.5L32 9Z" fill="none" stroke="url(#gvGold)" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M23 36.5L27.5 23.5H36.5L41 36.5H23Z" fill="url(#gvGold)" opacity="0.18"/>
+  <text x="32" y="38.5" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" font-weight="800" fill="url(#gvGold)" letter-spacing="-0.5">GV</text>
+</svg>
