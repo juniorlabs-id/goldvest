@@ -12,7 +12,7 @@ window.GOLDVEST_CONFIG = {
 
   // Identitas publik default (otomatis tersinkron dari Pengaturan_Sistem saat online)
   BRAND_NAME: 'GoldVest',
-  DOMAIN: 'https://goldvest.vercel.app',
+  DOMAIN: 'https://goldvest.web.id',
   DEFAULT_WA_ADMIN: '08561254689',
   AREA_LAYANAN: 'Jakarta & Sekitarnya',
   VERSION: '1.0.0'

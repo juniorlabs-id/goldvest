@@ -5,4 +5,4 @@ User-agent: *
 Allow: /
 Disallow: /404.html
 
-Sitemap: https://goldvest.vercel.app/sitemap.xml
+Sitemap: https://goldvest.web.id/sitemap.xml

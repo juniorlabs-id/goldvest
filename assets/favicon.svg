@@ -1,17 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo GoldVest">
   <defs>
+    <linearGradient id="gvNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B274C"/>
+      <stop offset="100%" stop-color="#0D1429"/>
+    </linearGradient>
     <linearGradient id="gvGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E7C873"/>
-      <stop offset="50%" stop-color="#CFA84A"/>
+      <stop offset="0%" stop-color="#F1D68B"/>
+      <stop offset="48%" stop-color="#CFA84A"/>
       <stop offset="100%" stop-color="#9A7624"/>
     </linearGradient>
-    <linearGradient id="gvNavy" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1E294D"/>
-      <stop offset="100%" stop-color="#0E152B"/>
+    <linearGradient id="gvGoldBar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F4DD9B"/>
+      <stop offset="100%" stop-color="#B88E2E"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#gvNavy)"/>
-  <path d="M32 9L51 16.5V31.5C51 43.2 42.9 51.8 32 55C21.1 51.8 13 43.2 13 31.5V16.5L32 9Z" fill="none" stroke="url(#gvGold)" stroke-width="2.8" stroke-linejoin="round"/>
-  <path d="M23 36.5L27.5 23.5H36.5L41 36.5H23Z" fill="url(#gvGold)" opacity="0.18"/>
-  <text x="32" y="38.5" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="18" font-weight="800" fill="url(#gvGold)" letter-spacing="-0.5">GV</text>
+  <rect width="64" height="64" rx="15" fill="url(#gvNavy)"/>
+  <!-- Institutional Shield Outline -->
+  <path d="M32 7.5L51.5 14.8V30.8C51.5 43.1 43.2 52.3 32 56.2C20.8 52.3 12.5 43.1 12.5 30.8V14.8L32 7.5Z" fill="#0B1124" stroke="url(#gvGold)" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Inner Hairline Shield -->
+  <path d="M32 11.5L47.5 17.4V30.4C47.5 40.4 40.9 48.1 32 51.6C23.1 48.1 16.5 40.4 16.5 30.4V17.4L32 11.5Z" fill="none" stroke="#CFA84A" stroke-opacity="0.32" stroke-width="1"/>
+  <!-- Faceted Gold Bullion Bar Silhouette (top crown) -->
+  <polygon points="24.5,22 39.5,22 42,26.5 22,26.5" fill="url(#gvGoldBar)"/>
+  <polygon points="26.5,22 37.5,22 38.8,24.4 25.2,24.4" fill="#FFF2C6" opacity="0.55"/>
+  <!-- Monogram GV -->
+  <text x="32" y="42.5" text-anchor="middle" font-family="'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,sans-serif" font-size="16.5" font-weight="800" fill="url(#gvGold)" letter-spacing="-0.4">GV</text>
 </svg>

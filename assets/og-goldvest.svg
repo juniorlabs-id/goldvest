@@ -1,31 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="GoldVest — Buyback &amp; Jual Beli Logam Mulia Syariah Jakarta Bekasi">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="GoldVest — Emas Fisik. Harga Pasti. Transaksi Syariah.">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E152B"/>
+      <stop offset="0%" stop-color="#0D1429"/>
       <stop offset="60%" stop-color="#131B36"/>
       <stop offset="100%" stop-color="#1D2A52"/>
     </linearGradient>
     <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#EED286"/>
+      <stop offset="0%" stop-color="#F1D68B"/>
       <stop offset="50%" stop-color="#CFA84A"/>
-      <stop offset="100%" stop-color="#A67E26"/>
+      <stop offset="100%" stop-color="#9A7624"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
-  <circle cx="1060" cy="110" r="240" fill="#CFA84A" opacity="0.08"/>
+  <circle cx="1060" cy="110" r="240" fill="#CFA84A" opacity="0.09"/>
   <circle cx="140" cy="560" r="190" fill="#CFA84A" opacity="0.06"/>
-  <rect x="72" y="64" width="1056" height="502" rx="28" fill="none" stroke="url(#gold)" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="64" y="56" width="1072" height="518" rx="28" fill="none" stroke="url(#gold)" stroke-opacity="0.38" stroke-width="2"/>
 
   <!-- Brand Emblem -->
-  <rect x="116" y="112" width="76" height="76" rx="18" fill="#0B1022" stroke="url(#gold)" stroke-width="2.5"/>
-  <text x="154" y="160" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="30" font-weight="800" fill="url(#gold)">GV</text>
-  <text x="212" y="146" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="28" font-weight="800" fill="#FFFFFF" letter-spacing="1">GOLDVEST</text>
-  <text x="212" y="176" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="16" font-weight="600" fill="#E7C873" letter-spacing="2">LOGAM MULIA SYARIAH • JAKARTA &amp; BEKASI</text>
+  <g transform="translate(116,104)">
+    <rect width="84" height="84" rx="20" fill="#0B1124" stroke="url(#gold)" stroke-width="2.5"/>
+    <path d="M42 11L66 20V40C66 55.5 55.5 67 42 72C28.5 67 18 55.5 18 40V20L42 11Z" fill="none" stroke="url(#gold)" stroke-width="2.6" stroke-linejoin="round"/>
+    <polygon points="32,29 52,29 55,34.5 29,34.5" fill="url(#gold)"/>
+    <text x="42" y="55" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="21" font-weight="800" fill="url(#gold)">GV</text>
+  </g>
+  <text x="220" y="142" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="34" font-weight="800" fill="#FFFFFF" letter-spacing="2">GOLD<tspan fill="#E7C873">VEST</tspan></text>
+  <text x="220" y="174" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="16" font-weight="700" fill="#CFA84A" letter-spacing="2.4">SYARIAH BULLION DESK  •  GOLDVEST.WEB.ID</text>
 
-  <!-- Main Headline -->
-  <text x="116" y="278" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="54" font-weight="800" fill="#FFFFFF">Tahu Nilai Emasmu</text>
-  <text x="116" y="344" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="54" font-weight="800" fill="url(#gold)">dalam 10 Detik.</text>
-  <text x="116" y="402" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="24" font-weight="400" fill="#CBD5E1">Buyback &amp; Jual Beli 8 Merek Emas Batangan • COD Aman Yadan Bi Yadin</text>
+  <!-- Main Tagline & Headline -->
+  <text x="116" y="276" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="52" font-weight="800" fill="#FFFFFF">Emas Fisik. Harga Pasti.</text>
+  <text x="116" y="340" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="52" font-weight="800" fill="url(#gold)">Transaksi Syariah.</text>
+  <text x="116" y="398" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="23" font-weight="400" fill="#CBD5E1">Tahu Nilai Emasmu dalam 10 Detik • 8 Merek Logam Mulia • COD Aman Jakarta &amp; Sekitarnya</text>
 
   <!-- Brand Pills -->
   <g font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="17" font-weight="700" fill="#F8F6EE">

@@ -76,7 +76,9 @@
   // ---------- Render Public Shell ----------
   function renderPublicShell(activePath, pubData) {
     const esc = w.GVApi.escHtml;
-    const wa62 = String((pubData.settings && pubData.settings.WA_ADMIN) || '08119876543').replace(/^0/, '62');
+    const cfg = w.GOLDVEST_CONFIG || {};
+    const wa62 = String((pubData.settings && pubData.settings.WA_ADMIN) || cfg.DEFAULT_WA_ADMIN || '08561254689').replace(/^0/, '62');
+    const areaText = (pubData.settings && pubData.settings.AREA_LAYANAN) || cfg.AREA_LAYANAN || 'Jakarta & Sekitarnya';
     const demoBar = w.GVApi.isDemoMode()
       ? '<div class="demo-bar">Mode Pratinjau Lokal aktif — isi <code>GAS_URL</code> di <code>js/config.js</code> untuk menghubungkan Google Sheets, Drive PDF+QR &amp; Notifikasi. <a href="#/admin/login" style="text-decoration:underline;margin-left:8px">Coba Admin Cockpit →</a></div>'
       : '';
@@ -94,8 +96,8 @@
       + '<header class="pub-navbar">'
       + '  <div class="container pub-navbar-inner">'
       + '    <a href="#/" class="brand-link">'
-      + '      <span class="brand-mark">' + w.icon('shield-check', 20) + '</span>'
-      + '      <span><span class="brand-name">GOLDVEST</span><span class="brand-sub">Syariah Bullion Desk</span></span>'
+      + '      <img src="assets/favicon.svg" alt="Logo GoldVest" width="40" height="40" style="border-radius:10px;display:block;flex-shrink:0">'
+      + '      <span><span class="brand-name">GOLDVEST</span><span class="brand-sub">Emas Fisik · Harga Pasti · Syariah</span></span>'
       + '    </a>'
       + '    <nav class="pub-nav-links" aria-label="Navigasi Utama">'
       + navItems.map(function (n) {
@@ -108,9 +110,9 @@
       + '<main id="main-content"></main>'
       + '<footer class="pub-footer">'
       + '  <div class="container grid-3">'
-      + '    <div><div class="row-gap">' + w.icon('shield-check', 20) + '<strong>GOLDVEST</strong></div><p style="color:rgba(255,255,255,0.75);margin-top:8px">Platform jual-beli dan buyback logam mulia batangan fisik syariah (yadan bi yadin) wilayah Jakarta &amp; Bekasi.</p></div>'
+      + '    <div><div class="row-gap"><img src="assets/favicon.svg" alt="Logo GoldVest" width="32" height="32" style="border-radius:8px"><strong>GOLDVEST</strong></div><p style="color:var(--accent);font-weight:700;font-size:0.85rem;margin-top:8px">Emas Fisik. Harga Pasti. Transaksi Syariah.</p><p style="color:rgba(255,255,255,0.75);margin-top:6px">Platform jual-beli dan buyback logam mulia batangan fisik syariah (yadan bi yadin) wilayah ' + esc(areaText) + '.</p></div>'
       + '    <div><strong style="color:var(--accent)">Layanan</strong><a href="#/">Kalkulator Buyback 10 Detik</a><a href="#/harga">Tabel Harga 8 Merek</a><a href="#/katalog">Katalog Emas Siap COD</a><a href="#/lacak">Lacak Status &amp; Cek QR</a></div>'
-      + '    <div><strong style="color:var(--accent)">Operasional COD</strong><p style="color:rgba(255,255,255,0.78);margin:8px 0 4px">Jakarta (Pusat, Selatan, Timur, Barat, Utara) &amp; Bekasi</p><p class="text-xs" style="color:rgba(255,255,255,0.6)">08:30 – 20:00 WIB · 100% Emas Fisik</p><a href="#/admin/login" class="text-xs" style="color:rgba(255,255,255,0.45);margin-top:10px">Ruang Admin</a></div>'
+      + '    <div><strong style="color:var(--accent)">Operasional COD</strong><p style="color:rgba(255,255,255,0.78);margin:8px 0 4px">' + esc(areaText) + '</p><p class="text-xs" style="color:rgba(255,255,255,0.6)">08:30 – 20:00 WIB · 100% Emas Fisik · goldvest.web.id</p><a href="#/admin/login" class="text-xs" style="color:rgba(255,255,255,0.45);margin-top:10px">Ruang Admin</a></div>'
       + '  </div>'
       + '</footer>'
       + '<nav class="mobile-bnav" aria-label="Navigasi Bawah Mobile">'

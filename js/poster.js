@@ -34,11 +34,13 @@
     canvas.height = H;
 
     const ctx = canvas.getContext('2d');
-    const brandName = (opts.brandName || 'GOLDVEST').toUpperCase();
+    const cfg = w.GOLDVEST_CONFIG || {};
+    const brandName = (opts.brandName || cfg.BRAND_NAME || 'GOLDVEST').toUpperCase();
     const selectedBrand = opts.merek || 'Antam';
     const lastSync = opts.lastSync || new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-    const waAdmin = opts.waAdmin || '0811-9876-543';
-    const area = opts.area || 'Jakarta & Bekasi';
+    const waAdmin = opts.waAdmin || cfg.DEFAULT_WA_ADMIN || '08561254689';
+    const area = opts.area || cfg.AREA_LAYANAN || 'Jakarta & Sekitarnya';
+    const domainClean = String(opts.domain || cfg.DOMAIN || 'goldvest.web.id').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 
     // 1. Deep Navy Background + Radial Gold Ambient Glow
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
@@ -162,7 +164,7 @@
 
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Cek kalkulator buyback 8 merek 24 jam: ' + (opts.domain || 'goldvest.id'), W / 2, footY + 162);
+    ctx.fillText('Emas Fisik. Harga Pasti. Transaksi Syariah.  •  ' + domainClean, W / 2, footY + 162);
   }
 
   function downloadPoster(canvas, type, filenameBase) {
