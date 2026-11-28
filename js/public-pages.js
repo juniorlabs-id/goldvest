@@ -180,7 +180,6 @@
       + '        </div>'
       + '        <div id="lead-form-err" class="field-err hidden"></div>'
       + '        <button id="lead-submit-btn" type="submit" class="btn btn-gold btn-lg btn-full">' + w.icon('message-circle', 19) + '<span>Kirim &amp; chat WhatsApp</span></button>'
-      + '        <p class="text-xs muted text-center" style="margin:0">Dengan mengirim, Anda setuju data dipakai untuk menghubungi Anda. Menghasilkan kode lacak <span class="mono">GV-BB-...</span> tanpa login.</p>'
       + '      </form>'
       + '    </article>'
       + '  </div>'

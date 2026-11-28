@@ -53,7 +53,7 @@
       + '  <article class="card auth-card stack-md">'
       + '    <div class="text-center stack-sm">'
       + '      <div class="row-gap" style="justify-content:center">'
-      + '        <span class="brand-mark">' + w.icon('shield-check', 20) + '</span>'
+      + '        <img src="assets/logo-goldvest-icon.jpg?v=1.1" alt="Logo GoldVest" width="42" height="42" style="border-radius:11px;display:block;flex-shrink:0;object-fit:cover">'
       + '        <strong style="font-size:20px;color:var(--primary)">GOLDVEST</strong>'
       + '      </div>'
       + '      <div><span class="badge badge-gold-soft">Admin Cockpit</span></div>'
