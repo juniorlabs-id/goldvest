@@ -345,7 +345,7 @@ button { cursor: pointer; }
   color: var(--primary); margin: 4px 0 8px; letter-spacing: -0.5px;
 }
 
-/* Upload Dropzones */
+/* Upload Dropzones & Camera Capture */
 .dropzone {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   padding: 16px 12px; border: 1.5px dashed var(--outline); border-radius: var(--r-md);
@@ -353,7 +353,17 @@ button { cursor: pointer; }
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .dropzone:hover { border-color: var(--accent); background: var(--accent-soft); }
-.dropzone-preview { width: 100%; max-height: 92px; object-fit: cover; border-radius: var(--r-sm); }
+.dropzone-preview { width: 100%; max-height: 110px; object-fit: cover; border-radius: var(--r-sm); }
+.photo-slot {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; border: 1px solid var(--outline); border-radius: var(--r-md);
+  background: var(--surface);
+}
+.photo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cam-video {
+  width: 100%; border-radius: var(--r-md); background: #0B1124;
+  aspect-ratio: 4/3; object-fit: cover;
+}
 
 /* Tables */
 .table-wrap {

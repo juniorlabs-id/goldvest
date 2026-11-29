@@ -170,7 +170,7 @@
         BRAND_NAMA: 'GoldVest',
         WA_ADMIN: CFG.DEFAULT_WA_ADMIN || '08119876543',
         EMAIL_ADMIN: 'owner@goldvest.id',
-        AREA_LAYANAN: 'Jakarta & Bekasi',
+        AREA_LAYANAN: 'Jakarta & Sekitarnya',
         APP_URL: CFG.DOMAIN || 'https://goldvest.id',
         ALOKASI_BPJS_PCT: '60',
         ALOKASI_TABUNG_PCT: '25',

@@ -37,7 +37,16 @@
     setTimeout(function () { el.remove(); }, 3800);
   }
 
+  let _activeCamStream = null;
+  function stopCameraStream() {
+    if (_activeCamStream) {
+      try { _activeCamStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      _activeCamStream = null;
+    }
+  }
+
   function openModal(title, bodyHtml) {
+    stopCameraStream();
     modalRoot.innerHTML = ''
       + '<div class="modal-dialog">'
       + '  <div class="row-between" style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--outline)">'
@@ -50,9 +59,100 @@
   }
 
   function closeModal() {
+    stopCameraStream();
     modalRoot.classList.add('hidden');
     modalRoot.innerHTML = '';
   }
+
+  // ---------- Universal Camera Capture (Native HP Rear Cam + Desktop Live Webcam) ----------
+  function triggerFileInput(useCamera, onDataUrl) {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    if (useCamera) inp.setAttribute('capture', 'environment');
+    inp.className = 'sr-only';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', async function () {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      try {
+        toast('Mengompres foto agar cepat dikirim...', 'info');
+        const b64 = await w.GVApi.compressImage(f);
+        if (onDataUrl) onDataUrl(b64);
+      } catch (err) {
+        toast(err.message || 'Gagal memproses foto.', 'error');
+      }
+    });
+    inp.click();
+  }
+
+  function openCameraCapture(title, onDataUrl) {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    // Di HP, capture="environment" langsung membuka kamera belakang native yang paling tajam & cepat
+    if (isMobile) {
+      triggerFileInput(true, onDataUrl);
+      return;
+    }
+    // Di Laptop/Desktop, buka live webcam modal (fallback ke file picker jika kamera tidak tersedia)
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      triggerFileInput(false, onDataUrl);
+      return;
+    }
+    openModal(title || 'Ambil Foto dengan Kamera', ''
+      + '<div class="stack-md">'
+      + '  <video id="gv-cam-video" class="cam-video" autoplay playsinline muted></video>'
+      + '  <p id="gv-cam-status" class="text-xs muted text-center" style="margin:0">Menyalakan kamera...</p>'
+      + '  <div class="row-gap">'
+      + '    <button type="button" class="btn btn-outline" id="gv-cam-fallback">Pilih dari File</button>'
+      + '    <button type="button" class="btn btn-gold" id="gv-cam-snap" style="flex:1" disabled>' + w.icon('camera', 16) + '<span>Ambil Foto</span></button>'
+      + '  </div>'
+      + '</div>');
+
+    const videoEl = document.getElementById('gv-cam-video');
+    const snapBtn = document.getElementById('gv-cam-snap');
+    const stEl = document.getElementById('gv-cam-status');
+    const fbBtn = document.getElementById('gv-cam-fallback');
+
+    if (fbBtn) {
+      fbBtn.addEventListener('click', function () {
+        closeModal();
+        triggerFileInput(false, onDataUrl);
+      });
+    }
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false })
+      .then(function (stream) {
+        _activeCamStream = stream;
+        if (!videoEl) { stopCameraStream(); return; }
+        videoEl.srcObject = stream;
+        if (stEl) stEl.textContent = 'Arahkan kamera ke produk emas / sertifikat lalu klik Ambil Foto.';
+        if (snapBtn) snapBtn.disabled = false;
+      })
+      .catch(function () {
+        closeModal();
+        toast('Kamera tidak tersedia/ditolak — silakan pilih foto dari perangkat.', 'warning');
+        triggerFileInput(false, onDataUrl);
+      });
+
+    if (snapBtn) {
+      snapBtn.addEventListener('click', function () {
+        if (!videoEl || !videoEl.videoWidth) return;
+        const maxW = 1080;
+        const ratio = Math.min(1, maxW / videoEl.videoWidth);
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(videoEl.videoWidth * ratio);
+        cv.height = Math.round(videoEl.videoHeight * ratio);
+        cv.getContext('2d').drawImage(videoEl, 0, 0, cv.width, cv.height);
+        const b64 = cv.toDataURL('image/jpeg', 0.82);
+        closeModal();
+        toast('Foto berhasil diambil!', 'success');
+        if (onDataUrl) onDataUrl(b64);
+      });
+    }
+  }
+
+  w.GVCamera = { open: openCameraCapture, pickGallery: function (cb) { triggerFileInput(false, cb); } };
 
   modalRoot.addEventListener('click', function (e) {
     if (e.target === modalRoot || e.target.closest('[data-close-modal]')) closeModal();

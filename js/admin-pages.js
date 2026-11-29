@@ -290,7 +290,7 @@
         merek: AdminState.priceBrand,
         lastSync: d.lastSync || 'Hari Ini',
         waAdmin: settingsObj.WA_ADMIN || '0811-9876-543',
-        area: settingsObj.AREA_LAYANAN || 'Jakarta & Bekasi',
+        area: settingsObj.AREA_LAYANAN || 'Jakarta & Sekitarnya',
         domain: (settingsObj.APP_URL || 'goldvest.id').replace(/^https?:\/\//, ''),
         rows: rows
       });
@@ -570,8 +570,8 @@
           return '<label class="chk-row' + (on ? ' checked' : '') + '"><input type="checkbox" class="cod-chk" data-ck="' + p[0] + '"' + (on ? ' checked' : '') + ' /><span>' + p[1] + '</span></label>';
         }).join('')
       + '        <div class="grid-2" style="gap:10px;margin-top:8px">'
-      + '          <label class="dropzone" for="cod-up-bukti">' + w.icon('file-check', 20) + '<strong class="text-xs">Bukti Transfer / Setor ATM</strong><input id="cod-up-bukti" type="file" accept="image/*" class="sr-only" /></label>'
-      + '          <label class="dropzone" for="cod-up-foto">' + w.icon('camera', 20) + '<strong class="text-xs">Foto Dokumentasi COD</strong><input id="cod-up-foto" type="file" accept="image/*" class="sr-only" /></label>'
+      + '          <label class="dropzone" for="cod-up-bukti">' + w.icon('file-check', 20) + '<strong class="text-xs">Foto / Upload Bukti Transfer</strong><input id="cod-up-bukti" type="file" accept="image/*" capture="environment" class="sr-only" /></label>'
+      + '          <label class="dropzone" for="cod-up-foto">' + w.icon('camera', 20) + '<strong class="text-xs">Buka Kamera Dokumentasi COD</strong><input id="cod-up-foto" type="file" accept="image/*" capture="environment" class="sr-only" /></label>'
       + '        </div>'
       + '      </article>'
       + '    </section>'
@@ -841,13 +841,25 @@
       + '    <div class="field"><label class="label">Harga Jual Publik (Rp)</label><input id="st-jual" type="number" value="24200000" class="input input-sm tabular" required /></div>'
       + '  </div>'
       + '  <div class="field"><label class="label">Tahun / Kemasan</label><input id="st-tahun" class="input input-sm" value="2025 CertiEye" /></div>'
-      + '  <label class="dropzone" for="st-foto">' + w.icon('camera', 18) + '<span class="text-xs">Foto Produk (Opsional)</span><input id="st-foto" type="file" accept="image/*" class="sr-only" /></label>'
+      + '  <div class="photo-slot">'
+      + '    <strong class="text-xs">Foto Produk (Opsional)</strong>'
+      + '    <img id="st-foto-prev" alt="Pratinjau produk" class="dropzone-preview hidden" />'
+      + '    <div class="photo-actions">'
+      + '      <label class="btn btn-navy btn-sm" for="st-foto-cam">' + w.icon('camera', 14) + '<span>Kamera</span><input id="st-foto-cam" type="file" accept="image/*" capture="environment" class="sr-only" /></label>'
+      + '      <label class="btn btn-outline btn-sm" for="st-foto">' + w.icon('upload', 14) + '<span>Galeri</span><input id="st-foto" type="file" accept="image/*" class="sr-only" /></label>'
+      + '    </div>'
+      + '  </div>'
       + '  <button type="submit" class="btn btn-gold btn-full">Simpan Stok</button>'
       + '</form>');
 
-    document.getElementById('st-foto').addEventListener('change', async function (e) {
-      if (e.target.files[0]) fotoB64 = await w.GVApi.compressImage(e.target.files[0]);
-    });
+    async function handleStokFoto(e) {
+      if (!e.target.files[0]) return;
+      fotoB64 = await w.GVApi.compressImage(e.target.files[0]);
+      const prev = document.getElementById('st-foto-prev');
+      if (prev) { prev.src = fotoB64; prev.classList.remove('hidden'); }
+    }
+    document.getElementById('st-foto').addEventListener('change', handleStokFoto);
+    document.getElementById('st-foto-cam').addEventListener('change', handleStokFoto);
     document.getElementById('add-stok-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const res = await w.GVApi.api('saveCatalogItem', {

@@ -266,17 +266,25 @@
         }).join('')
       + '          </div>'
       + '        </div>'
-      + '        <details class="opt-upload">'
-      + '          <summary><span>' + w.icon('camera', 15) + ' Lampirkan foto emas / sertifikat (opsional)</span><span class="text-xs muted">Buka</span></summary>'
-      + '          <div class="grid-2-always">'
-      + '            <label class="dropzone" for="lead-foto-emas">'
-      + (CalcState.fotoEmasB64 ? '<img src="' + CalcState.fotoEmasB64 + '" alt="Pratinjau foto emas" class="dropzone-preview" />' : w.icon('camera', 20) + '<strong class="text-xs">Foto Emas</strong>')
-      + '              <input id="lead-foto-emas" type="file" accept="image/*" class="sr-only" />'
-      + '            </label>'
-      + '            <label class="dropzone" for="lead-foto-sertif">'
-      + (CalcState.fotoSertifB64 ? '<img src="' + CalcState.fotoSertifB64 + '" alt="Pratinjau sertifikat" class="dropzone-preview" />' : w.icon('file-check', 20) + '<strong class="text-xs">Sertifikat</strong>')
-      + '              <input id="lead-foto-sertif" type="file" accept="image/*" class="sr-only" />'
-      + '            </label>'
+      + '        <details class="opt-upload"' + ((CalcState.fotoEmasB64 || CalcState.fotoSertifB64) ? ' open' : '') + '>'
+      + '          <summary><span>' + w.icon('camera', 15) + ' Lampirkan foto produk &amp; sertifikat/nota (opsional)</span><span class="text-xs muted">Buka</span></summary>'
+      + '          <div class="stack-sm">'
+      + '            <div class="photo-slot" id="slot-foto-emas">'
+      + '              <div class="row-between"><strong class="text-xs">Foto Produk (Emas)</strong>' + (CalcState.fotoEmasB64 ? '<button type="button" class="btn btn-ghost btn-sm" data-clear-photo="fotoEmasB64">Hapus</button>' : '<span class="text-xs muted">Opsional</span>') + '</div>'
+      + (CalcState.fotoEmasB64 ? '<img src="' + CalcState.fotoEmasB64 + '" alt="Pratinjau foto produk emas" class="dropzone-preview" />' : '')
+      + '              <div class="photo-actions">'
+      + '                <button type="button" class="btn btn-navy btn-sm" data-cam-key="fotoEmasB64" data-cam-title="Foto Produk Emas">' + w.icon('camera', 14) + '<span>Buka Kamera</span></button>'
+      + '                <button type="button" class="btn btn-outline btn-sm" data-gal-key="fotoEmasB64">' + w.icon('upload', 14) + '<span>Galeri</span></button>'
+      + '              </div>'
+      + '            </div>'
+      + '            <div class="photo-slot" id="slot-foto-sertif">'
+      + '              <div class="row-between"><strong class="text-xs">Foto Sertifikat / Nota</strong>' + (CalcState.fotoSertifB64 ? '<button type="button" class="btn btn-ghost btn-sm" data-clear-photo="fotoSertifB64">Hapus</button>' : '<span class="text-xs muted">Opsional</span>') + '</div>'
+      + (CalcState.fotoSertifB64 ? '<img src="' + CalcState.fotoSertifB64 + '" alt="Pratinjau foto sertifikat atau nota" class="dropzone-preview" />' : '')
+      + '              <div class="photo-actions">'
+      + '                <button type="button" class="btn btn-navy btn-sm" data-cam-key="fotoSertifB64" data-cam-title="Foto Sertifikat / Nota">' + w.icon('camera', 14) + '<span>Buka Kamera</span></button>'
+      + '                <button type="button" class="btn btn-outline btn-sm" data-gal-key="fotoSertifB64">' + w.icon('upload', 14) + '<span>Galeri</span></button>'
+      + '              </div>'
+      + '            </div>'
       + '          </div>'
       + '        </details>'
       + '        <div id="lead-form-err" class="field-err hidden"></div>'
@@ -352,26 +360,50 @@
       btn.innerHTML = (CalcState.kelengkapan[k] ? w.icon('check', 14) : '') + '<span>' + esc(k) + '</span>';
     });
 
-    // Compressed Photo Uploads
-    function bindUpload(inputId, stateKey) {
-      const inp = container.querySelector(inputId);
-      if (!inp) return;
-      inp.addEventListener('change', async function (e) {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        try {
-          w.GVApp.toast('Mengompres gambar agar cepat dikirim...', 'info');
-          CalcState[stateKey] = await w.GVApi.compressImage(f);
-          const lbl = inp.closest('label');
-          lbl.innerHTML = '<img src="' + CalcState[stateKey] + '" alt="Pratinjau" class="dropzone-preview" /><span class="text-xs muted">Foto siap dikirim (klik untuk ganti)</span>';
-          lbl.appendChild(inp);
-        } catch (err) {
-          w.GVApp.toast(err.message, 'error');
-        }
-      });
+    // Camera & Gallery Photo Uploads (Foto Produk & Sertifikat/Nota)
+    function updatePhotoPreview(stateKey) {
+      const slotId = stateKey === 'fotoEmasB64' ? '#slot-foto-emas' : '#slot-foto-sertif';
+      const label = stateKey === 'fotoEmasB64' ? 'Foto Produk (Emas)' : 'Foto Sertifikat / Nota';
+      const camTitle = stateKey === 'fotoEmasB64' ? 'Foto Produk Emas' : 'Foto Sertifikat / Nota';
+      const slot = container.querySelector(slotId);
+      if (!slot) return;
+      const b64 = CalcState[stateKey];
+      slot.innerHTML = ''
+        + '<div class="row-between"><strong class="text-xs">' + label + '</strong>' + (b64 ? '<button type="button" class="btn btn-ghost btn-sm" data-clear-photo="' + stateKey + '">Hapus</button>' : '<span class="text-xs muted">Opsional</span>') + '</div>'
+        + (b64 ? '<img src="' + b64 + '" alt="Pratinjau ' + label + '" class="dropzone-preview" />' : '')
+        + '<div class="photo-actions">'
+        + '  <button type="button" class="btn btn-navy btn-sm" data-cam-key="' + stateKey + '" data-cam-title="' + camTitle + '">' + w.icon('camera', 14) + '<span>Buka Kamera</span></button>'
+        + '  <button type="button" class="btn btn-outline btn-sm" data-gal-key="' + stateKey + '">' + w.icon('upload', 14) + '<span>Galeri</span></button>'
+        + '</div>';
     }
-    bindUpload('#lead-foto-emas', 'fotoEmasB64');
-    bindUpload('#lead-foto-sertif', 'fotoSertifB64');
+
+    container.querySelector('#lead-form').addEventListener('click', function (e) {
+      const camBtn = e.target.closest('[data-cam-key]');
+      if (camBtn && w.GVCamera) {
+        const key = camBtn.getAttribute('data-cam-key');
+        const title = camBtn.getAttribute('data-cam-title');
+        w.GVCamera.open(title, function (b64) {
+          CalcState[key] = b64;
+          updatePhotoPreview(key);
+        });
+        return;
+      }
+      const galBtn = e.target.closest('[data-gal-key]');
+      if (galBtn && w.GVCamera) {
+        const key = galBtn.getAttribute('data-gal-key');
+        w.GVCamera.pickGallery(function (b64) {
+          CalcState[key] = b64;
+          updatePhotoPreview(key);
+        });
+        return;
+      }
+      const clrBtn = e.target.closest('[data-clear-photo]');
+      if (clrBtn) {
+        const key = clrBtn.getAttribute('data-clear-photo');
+        CalcState[key] = '';
+        updatePhotoPreview(key);
+      }
+    });
 
     // Submit Lead Form
     container.querySelector('#lead-form').addEventListener('submit', async function (e) {
@@ -614,7 +646,7 @@
                 + '    </div>'
                 + '    <div>'
                 + '      <h2 class="h3-title">' + esc(c.merek) + ' ' + esc(c.gramasi) + ' Gram</h2>'
-                + '      <p class="text-xs muted" style="margin:4px 0 0">Tahun ' + esc(c.tahun || c.tahun_seri || '-') + ' · ' + esc(c.kelengkapan || 'Sertifikat Utuh') + ' · ' + esc(c.area || c.lokasi_area || 'Jakarta/Bekasi') + '</p>'
+                + '      <p class="text-xs muted" style="margin:4px 0 0">Tahun ' + esc(c.tahun || c.tahun_seri || '-') + ' · ' + esc(c.kelengkapan || 'Sertifikat Utuh') + ' · ' + esc(c.area || c.lokasi_area || 'Jakarta & Sekitarnya') + '</p>'
                 + '    </div>'
                 + '  </div>'
                 + '  <div class="stack-sm" style="padding-top:12px;border-top:1px solid var(--outline)">'
@@ -626,7 +658,7 @@
           : '<div class="card text-center stack-sm" style="padding:40px">'
             + '  <div style="color:var(--accent)">' + w.icon('package', 36) + '</div>'
             + '  <h2 class="h3-title">Belum ada stok untuk filter ini</h2>'
-            + '  <p class="muted">Kami dapat mencarikan stok fisik dari jaringan toko emas dan bandar rekanan Jakarta &amp; Bekasi.</p>'
+            + '  <p class="muted">Kami dapat mencarikan stok fisik dari jaringan toko emas dan bandar rekanan Jakarta &amp; Sekitarnya.</p>'
             + '  <div><a href="https://wa.me/' + wa62 + '?text=' + encodeURIComponent('Assalamu\'alaikum GoldVest, saya ingin request stok emas fisik.') + '" target="_blank" rel="noopener noreferrer" class="btn btn-gold">' + w.icon('message-circle', 16) + '<span>Request via WhatsApp</span></a></div>'
             + '</div>')
       + '</div>';
@@ -859,7 +891,7 @@
       + '<div class="container page-main stack-lg">'
       + '  <div>'
       + '    <h1 class="h1-page">Jaminan Syariah &amp; Protokol COD Aman</h1>'
-      + '    <p class="muted" style="margin:6px 0 0;max-width:720px">Setiap transaksi di GoldVest mengikuti kaidah muamalah emas fisik tanpa riba dan standar keamanan lapangan Jakarta &amp; Bekasi.</p>'
+      + '    <p class="muted" style="margin:6px 0 0;max-width:720px">Setiap transaksi di GoldVest mengikuti kaidah muamalah emas fisik tanpa riba dan standar keamanan lapangan Jakarta &amp; Sekitarnya.</p>'
       + '  </div>'
       + '  <section class="grid-4">'
       + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('scale', 24) + '</div><h2 class="h3-title">Yadan bi Yadin</h2><p class="muted text-sm" style="margin:0">Serah terima fisik emas dan pembayaran tunai/mutasi terjadi di waktu dan tempat yang sama tanpa penundaan.</p></article>'
