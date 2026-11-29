@@ -19,13 +19,13 @@
   };
 
   const ADMIN_MENU = [
-    { path: 'admin', label: 'Dashboard 4C', ico: 'layout-dashboard', action: 'adminDashboard', key: 'dashboard' },
+    { path: 'admin', label: 'Dashboard', ico: 'layout-dashboard', action: 'adminDashboard', key: 'dashboard' },
     { path: 'admin/harga', label: 'Harga & Poster', ico: 'tags', action: 'adminPrices', key: 'prices' },
     { path: 'admin/pipeline', label: 'Pipeline', ico: 'kanban', action: 'adminLeads', key: 'leads', badgeKey: 'leadBaruCount' },
     { path: 'admin/cod', label: 'COD & Akad PDF', ico: 'clipboard-check', action: 'adminLeads', key: 'leads' },
     { path: 'admin/katalog', label: 'Katalog & Order', ico: 'package', action: 'adminCatalog', key: 'catalog', badgeKey: 'orderBaruCount' },
     { path: 'admin/mitra', label: 'Direktori Bandar', ico: 'store', action: 'adminPartners', key: 'partners' },
-    { path: 'admin/buku', label: 'Buku BPJS', ico: 'book-open', action: 'adminLedger', key: 'ledger' },
+    { path: 'admin/buku', label: 'Laporan Transaksi', ico: 'book-open', action: 'adminLedger', key: 'ledger' },
     { path: 'admin/pengaturan', label: 'Pengaturan', ico: 'settings', action: 'adminSettings', key: 'settings' }
   ];
 
@@ -46,21 +46,27 @@
     }
   }
 
-  function openModal(title, bodyHtml) {
+  function closeCameraOverlay() {
     stopCameraStream();
+    const ov = document.getElementById('gv-camera-overlay');
+    if (ov) ov.remove();
+  }
+
+  function openModal(title, bodyHtml) {
+    closeCameraOverlay();
     modalRoot.innerHTML = ''
       + '<div class="modal-dialog">'
-      + '  <div class="row-between" style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--outline)">'
-      + '    <h2 id="modal-title" class="h2-title">' + w.GVApi.escHtml(title) + '</h2>'
-      + '    <button type="button" class="btn btn-ghost btn-sm" data-close-modal="1" aria-label="Tutup">' + w.icon('x', 16) + '</button>'
+      + '  <div class="modal-header">'
+      + '    <h2 id="modal-title" class="h2-title modal-title">' + w.GVApi.escHtml(title) + '</h2>'
+      + '    <button type="button" class="btn btn-ghost btn-sm modal-close-btn" data-close-modal="1" aria-label="Tutup">' + w.icon('x', 16) + '</button>'
       + '  </div>'
-      + '  <div>' + bodyHtml + '</div>'
+      + '  <div class="modal-body">' + bodyHtml + '</div>'
       + '</div>';
     modalRoot.classList.remove('hidden');
   }
 
   function closeModal() {
-    stopCameraStream();
+    closeCameraOverlay();
     modalRoot.classList.add('hidden');
     modalRoot.innerHTML = '';
   }
@@ -95,29 +101,46 @@
       triggerFileInput(true, onDataUrl);
       return;
     }
-    // Di Laptop/Desktop, buka live webcam modal (fallback ke file picker jika kamera tidak tersedia)
+    // Di Laptop/Desktop, buka live webcam di overlay terpisah agar tidak menimpa modal form yang sedang terbuka
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       triggerFileInput(false, onDataUrl);
       return;
     }
-    openModal(title || 'Ambil Foto dengan Kamera', ''
-      + '<div class="stack-md">'
-      + '  <video id="gv-cam-video" class="cam-video" autoplay playsinline muted></video>'
-      + '  <p id="gv-cam-status" class="text-xs muted text-center" style="margin:0">Menyalakan kamera...</p>'
-      + '  <div class="row-gap">'
-      + '    <button type="button" class="btn btn-outline" id="gv-cam-fallback">Pilih dari File</button>'
-      + '    <button type="button" class="btn btn-gold" id="gv-cam-snap" style="flex:1" disabled>' + w.icon('camera', 16) + '<span>Ambil Foto</span></button>'
+    closeCameraOverlay();
+    const ov = document.createElement('div');
+    ov.id = 'gv-camera-overlay';
+    ov.className = 'modal-backdrop cam-backdrop';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = ''
+      + '<div class="modal-dialog">'
+      + '  <div class="modal-header">'
+      + '    <h2 class="h2-title modal-title">' + w.GVApi.escHtml(title || 'Ambil Foto dengan Kamera') + '</h2>'
+      + '    <button type="button" class="btn btn-ghost btn-sm modal-close-btn" data-close-cam="1" aria-label="Tutup">' + w.icon('x', 16) + '</button>'
       + '  </div>'
-      + '</div>');
+      + '  <div class="modal-body stack-md">'
+      + '    <video id="gv-cam-video" class="cam-video" autoplay playsinline muted></video>'
+      + '    <p id="gv-cam-status" class="text-xs muted text-center" style="margin:0">Menyalakan kamera...</p>'
+      + '    <div class="row-gap">'
+      + '      <button type="button" class="btn btn-outline" id="gv-cam-fallback">Pilih dari File</button>'
+      + '      <button type="button" class="btn btn-gold" id="gv-cam-snap" style="flex:1" disabled>' + w.icon('camera', 16) + '<span>Ambil Foto</span></button>'
+      + '    </div>'
+      + '  </div>'
+      + '</div>';
+    document.body.appendChild(ov);
 
-    const videoEl = document.getElementById('gv-cam-video');
-    const snapBtn = document.getElementById('gv-cam-snap');
-    const stEl = document.getElementById('gv-cam-status');
-    const fbBtn = document.getElementById('gv-cam-fallback');
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.closest('[data-close-cam]')) closeCameraOverlay();
+    });
+
+    const videoEl = ov.querySelector('#gv-cam-video');
+    const snapBtn = ov.querySelector('#gv-cam-snap');
+    const stEl = ov.querySelector('#gv-cam-status');
+    const fbBtn = ov.querySelector('#gv-cam-fallback');
 
     if (fbBtn) {
       fbBtn.addEventListener('click', function () {
-        closeModal();
+        closeCameraOverlay();
         triggerFileInput(false, onDataUrl);
       });
     }
@@ -125,13 +148,13 @@
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false })
       .then(function (stream) {
         _activeCamStream = stream;
-        if (!videoEl) { stopCameraStream(); return; }
+        if (!document.getElementById('gv-camera-overlay') || !videoEl) { stopCameraStream(); return; }
         videoEl.srcObject = stream;
         if (stEl) stEl.textContent = 'Arahkan kamera ke produk emas / sertifikat lalu klik Ambil Foto.';
         if (snapBtn) snapBtn.disabled = false;
       })
       .catch(function () {
-        closeModal();
+        closeCameraOverlay();
         toast('Kamera tidak tersedia/ditolak — silakan pilih foto dari perangkat.', 'warning');
         triggerFileInput(false, onDataUrl);
       });
@@ -146,7 +169,7 @@
         cv.height = Math.round(videoEl.videoHeight * ratio);
         cv.getContext('2d').drawImage(videoEl, 0, 0, cv.width, cv.height);
         const b64 = cv.toDataURL('image/jpeg', 0.82);
-        closeModal();
+        closeCameraOverlay();
         toast('Foto berhasil diambil!', 'success');
         if (onDataUrl) onDataUrl(b64);
       });
@@ -159,7 +182,10 @@
     if (e.target === modalRoot || e.target.closest('[data-close-modal]')) closeModal();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !modalRoot.classList.contains('hidden')) closeModal();
+    if (e.key === 'Escape') {
+      if (document.getElementById('gv-camera-overlay')) closeCameraOverlay();
+      else if (!modalRoot.classList.contains('hidden')) closeModal();
+    }
   });
 
   // ---------- Parse Hash Route + Query ----------
@@ -279,7 +305,7 @@
     document.getElementById('btn-adm-logout').addEventListener('click', async function () {
       await w.GVApi.api('auth.logout', {});
       w.GVApi.Auth.clear();
-      toast('Anda telah keluar dari Admin Cockpit.', 'info');
+      toast('Anda telah keluar dari Portal Admin.', 'info');
       location.hash = '#/admin/login';
     });
 

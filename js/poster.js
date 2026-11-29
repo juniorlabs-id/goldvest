@@ -66,109 +66,169 @@
     ctx.stroke();
 
     // 3. Header Crest & Brand
-    let y = isStory ? 150 : 118;
+    let y = isStory ? 132 : 104;
     ctx.fillStyle = '#CFA84A';
-    ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(brandName + '  ·  SYARIAH BULLION DESK', W / 2, y);
+    ctx.fillText(brandName, W / 2, y);
 
-    y += isStory ? 74 : 58;
+    y += isStory ? 68 : 54;
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 58px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 56px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('HARGA BUYBACK HARI INI', W / 2, y);
 
-    y += 50;
+    y += 46;
     ctx.fillStyle = '#E6E1D3';
-    ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 27px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('Logam Mulia ' + selectedBrand + '  •  ' + lastSync, W / 2, y);
 
     // Gold Pill Badge
-    y += 42;
-    const badgeW = 760, badgeH = 54;
+    y += 34;
+    const badgeW = 780, badgeH = 50;
     ctx.fillStyle = 'rgba(207, 168, 74, 0.18)';
-    roundRect(ctx, (W - badgeW) / 2, y, badgeW, badgeH, 27);
+    roundRect(ctx, (W - badgeW) / 2, y, badgeW, badgeH, 25);
     ctx.fill();
     ctx.strokeStyle = '#CFA84A';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#FBF5E6';
-    ctx.font = '700 23px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('HARGA BUYBACK NET · TERIMA BERSIH TANPA POTONG PAJAK', W / 2, y + 36);
+    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('HARGA BUYBACK NET · TERIMA BERSIH TANPA POTONG PAJAK', W / 2, y + 33);
 
-    // 4. Elevated Price Table Card
-    y += isStory ? 105 : 82;
-    const cardX = 84, cardW = W - 168;
-    const rows = (opts.rows || []).filter(function (r) {
-      return [1, 5, 10, 25, 50, 100].indexOf(Number(r.gramasi)) > -1;
+    // 4. Elevated Price Table Card (Menampilkan SEMUA gramasi sesuai tabel merek)
+    const footY = H - (isStory ? 248 : 194);
+    const cardTopMin = y + badgeH + (isStory ? 34 : 24);
+    const maxCardH = Math.max(360, footY - cardTopMin - 24);
+    const cardX = 76, cardW = W - 152;
+    const rows = (opts.rows || []).slice().sort(function (a, b) {
+      return Number(a.gramasi) - Number(b.gramasi);
     });
-    const rowH = isStory ? 128 : 96;
-    const cardH = 88 + rows.length * rowH + 28;
+    const totalRows = Math.max(1, rows.length);
+    const useTwoCols = !isStory && totalRows > 10;
+    const headH = useTwoCols ? 56 : (totalRows > 12 ? 58 : 68);
+    const padBot = 14;
+    const rowsPerCol = useTwoCols ? Math.ceil(totalRows / 2) : totalRows;
+    const maxRowH = isStory ? 114 : 92;
+    const rowH = Math.min(maxRowH, Math.floor((maxCardH - headH - padBot) / rowsPerCol));
+    const cardH = headH + rowsPerCol * rowH + padBot;
+    const cardY = cardTopMin + Math.max(0, Math.floor((maxCardH - cardH) / 2));
 
     ctx.fillStyle = '#F8F6EE';
-    roundRect(ctx, cardX, y, cardW, cardH, 28);
+    roundRect(ctx, cardX, cardY, cardW, cardH, 26);
     ctx.fill();
 
     // Table Header Bar
     ctx.fillStyle = '#EFE9D8';
-    roundRect(ctx, cardX, y, cardW, 78, 28);
+    roundRect(ctx, cardX, cardY, cardW, headH, 26);
     ctx.fill();
-    ctx.fillRect(cardX, y + 40, cardW, 38);
+    ctx.fillRect(cardX, cardY + headH / 2, cardW, headH / 2);
 
     ctx.fillStyle = '#526077';
-    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('GRAMASI', cardX + 42, y + 48);
-    ctx.textAlign = 'right';
-    ctx.fillText('BUYBACK NET GOLDVEST', cardX + cardW - 42, y + 48);
+    ctx.font = '700 ' + (useTwoCols ? 18 : 21) + 'px "Plus Jakarta Sans", sans-serif';
+    if (useTwoCols) {
+      const halfW = cardW / 2;
+      ctx.textAlign = 'left';
+      ctx.fillText('GRAMASI', cardX + 26, cardY + headH / 2 + 7);
+      ctx.fillText('GRAMASI', cardX + halfW + 26, cardY + headH / 2 + 7);
+      ctx.textAlign = 'right';
+      ctx.fillText('BUYBACK NET', cardX + halfW - 22, cardY + headH / 2 + 7);
+      ctx.fillText('BUYBACK NET', cardX + cardW - 26, cardY + headH / 2 + 7);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText('GRAMASI', cardX + 38, cardY + headH / 2 + 8);
+      ctx.textAlign = 'right';
+      ctx.fillText('BUYBACK NET GOLDVEST', cardX + cardW - 38, cardY + headH / 2 + 8);
+    }
 
     // Table Rows
-    let ry = y + 78;
-    rows.forEach(function (r, idx) {
-      if (idx > 0) {
-        ctx.strokeStyle = '#E6E1D3';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cardX + 32, ry);
-        ctx.lineTo(cardX + cardW - 32, ry);
-        ctx.stroke();
-      }
-      const midY = ry + rowH / 2 + 10;
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#131B36';
-      ctx.font = '800 36px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(selectedBrand + ' ' + r.gramasi + ' g', cardX + 42, midY);
+    if (useTwoCols) {
+      const halfW = cardW / 2;
+      ctx.strokeStyle = '#DDD5C0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cardX + halfW, cardY + 12);
+      ctx.lineTo(cardX + halfW, cardY + cardH - 12);
+      ctx.stroke();
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#131B36';
-      ctx.font = '800 40px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(formatRp(r.harga_buyback_gv || r.buybackGv), cardX + cardW - 42, midY - 6);
+      const gramFont = rowH >= 78 ? 25 : 22;
+      const priceFont = rowH >= 78 ? 27 : 24;
+      rows.forEach(function (r, idx) {
+        const col = idx < rowsPerCol ? 0 : 1;
+        const rIdx = col === 0 ? idx : (idx - rowsPerCol);
+        const colX = cardX + (col === 0 ? 0 : halfW);
+        const ry = cardY + headH + rIdx * rowH;
+        if (rIdx > 0) {
+          ctx.strokeStyle = '#E6E1D3';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(colX + 20, ry);
+          ctx.lineTo(colX + halfW - 20, ry);
+          ctx.stroke();
+        }
+        const midY = ry + rowH / 2 + Math.round(priceFont * 0.34);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#131B36';
+        ctx.font = '800 ' + gramFont + 'px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(r.gramasi + ' g', colX + 26, midY);
 
-      const bonus = Number(r.bonus_buyback_gv || r.bonusGv) || 0;
-      const bbr = Number(r.harga_buyback_resmi || r.buybackResmi) || 0;
-      if (bonus > 0 || bbr > 10000000) {
-        ctx.fillStyle = '#166534';
-        ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(bbr > 10000000 ? 'Sudah NET · Tanpa potong PPh 22 butik' : ('Sudah NET · +' + formatRp(bonus) + ' di atas butik'), cardX + cardW - 42, midY + 24);
-      }
-      ry += rowH;
-    });
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#131B36';
+        ctx.font = '800 ' + priceFont + 'px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(formatRp(r.harga_buyback_gv || r.buybackGv), colX + halfW - (col === 0 ? 22 : 26), midY);
+      });
+    } else {
+      const showSub = rowH >= 84;
+      const gramFont = rowH >= 96 ? 34 : (rowH >= 74 ? 30 : 26);
+      const priceFont = rowH >= 96 ? 38 : (rowH >= 74 ? 33 : 29);
+      let ry = cardY + headH;
+      rows.forEach(function (r, idx) {
+        if (idx > 0) {
+          ctx.strokeStyle = '#E6E1D3';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cardX + 30, ry);
+          ctx.lineTo(cardX + cardW - 30, ry);
+          ctx.stroke();
+        }
+        const midY = ry + rowH / 2 + Math.round(priceFont * 0.32);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#131B36';
+        ctx.font = '800 ' + gramFont + 'px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(selectedBrand + ' ' + r.gramasi + ' g', cardX + 38, midY);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#131B36';
+        ctx.font = '800 ' + priceFont + 'px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(formatRp(r.harga_buyback_gv || r.buybackGv), cardX + cardW - 38, showSub ? (midY - 8) : midY);
+
+        if (showSub) {
+          const bonus = Number(r.bonus_buyback_gv || r.bonusGv) || 0;
+          const bbr = Number(r.harga_buyback_resmi || r.buybackResmi) || 0;
+          if (bonus > 0 || bbr > 10000000) {
+            ctx.fillStyle = '#166534';
+            ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(bbr > 10000000 ? 'Sudah NET · Tanpa potong PPh 22 butik' : ('Sudah NET · +' + formatRp(bonus) + ' di atas butik'), cardX + cardW - 38, midY + 20);
+          }
+        }
+        ry += rowH;
+      });
+    }
 
     // 5. Sharia & COD Trust Footer
-    const footY = H - (isStory ? 280 : 210);
     ctx.fillStyle = '#CFA84A';
-    roundRect(ctx, cardX, footY, cardW, 118, 22);
+    roundRect(ctx, cardX, footY, cardW, 112, 22);
     ctx.fill();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#131B36';
-    ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('WhatsApp COD: ' + waAdmin, W / 2, footY + 52);
-    ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Area ' + area + '  ·  100% Emas Fisik  ·  Yadan bi Yadin (Tanpa Riba)', W / 2, footY + 92);
+    ctx.font = '800 33px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('WhatsApp COD: ' + waAdmin, W / 2, footY + 49);
+    ctx.font = '700 23px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Area ' + area + '  ·  100% Emas Fisik  ·  Yadan bi Yadin (Tanpa Riba)', W / 2, footY + 87);
 
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Emas Fisik. Harga Pasti. Transaksi Syariah.  •  ' + domainClean, W / 2, footY + 162);
+    ctx.font = '500 21px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Emas Fisik. Harga Pasti. Transaksi Syariah.  •  ' + domainClean, W / 2, footY + 150);
   }
 
   function downloadPoster(canvas, type, filenameBase) {

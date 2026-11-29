@@ -169,8 +169,7 @@ button { cursor: pointer; }
 .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .grid-split-62 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start; }
 .grid-split-52 { display: grid; grid-template-columns: 1.08fr 1fr; gap: 20px; align-items: start; }
-.grid-prices-poster { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
-.price-tbl-input { width: 96px; padding: 6px 8px; }
+.grid-prices-poster { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
 
 /* Compact Weight Grid & Clean Mobile Price List */
 .weight-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
@@ -382,6 +381,18 @@ td { padding: 13px 16px; border-bottom: 1px solid var(--outline); vertical-align
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: var(--surface-subtle); }
 .col-highlight { background: rgba(251, 245, 230, 0.72); font-weight: 800; color: var(--primary); }
+.table-center th, .table-center td { text-align: center; }
+
+/* Admin Price Editor Table (anti-terpotong untuk angka hingga 10 digit) */
+.price-admin-table th, .price-admin-table td { padding: 8px 5px; }
+.price-admin-table th:first-child, .price-admin-table td:first-child { padding-left: 10px; }
+.price-admin-table th:last-child, .price-admin-table td:last-child { padding-right: 10px; }
+.price-admin-table .price-tbl-input {
+  width: 106px; min-width: 100px; padding: 6px 7px; font-size: 12.5px;
+  text-align: right; -moz-appearance: textfield; appearance: textfield;
+}
+.price-admin-table .price-tbl-input::-webkit-outer-spin-button,
+.price-admin-table .price-tbl-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Product Catalog Cards */
 .prod-thumb {
@@ -554,17 +565,27 @@ tbody tr:hover { background: var(--surface-subtle); }
 .bar-stick { width: 100%; max-width: 38px; border-radius: 6px 6px 0 0; background: var(--primary); transition: height 250ms ease; }
 .bar-stick.accent { background: var(--accent); }
 
-/* Modal & Toast */
+/* Modal & Toast (Header & Tombol X selalu menempel di atas saat isi di-scroll) */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 60;
   background: rgba(19, 27, 54, 0.62); backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
+.cam-backdrop { z-index: 75; }
 .modal-dialog {
-  width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+  width: 100%; max-width: 540px; max-height: 90vh;
+  display: flex; flex-direction: column; overflow: hidden;
   background: var(--surface); border-radius: var(--r-lg);
-  border: 1px solid var(--outline); padding: 24px; box-shadow: var(--shadow-hover);
+  border: 1px solid var(--outline); padding: 0; box-shadow: var(--shadow-hover);
 }
+.modal-header {
+  flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: nowrap; padding: 16px 22px 14px;
+  border-bottom: 1px solid var(--outline); background: var(--surface);
+}
+.modal-title { margin: 0; min-width: 0; font-size: 17px; line-height: 1.3; }
+.modal-close-btn { flex-shrink: 0; }
+.modal-body { flex: 1; overflow-y: auto; padding: 18px 22px 22px; }
 .toast-root {
   position: fixed; top: 18px; right: 18px; z-index: 80;
   display: flex; flex-direction: column; gap: 10px; max-width: 360px;
@@ -599,7 +620,7 @@ details.faq-item p { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid 
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
 /* Responsive Breakpoints */
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .grid-prices-poster { grid-template-columns: 1fr; }
 }
 @media (max-width: 1024px) {
