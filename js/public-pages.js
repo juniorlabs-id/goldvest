@@ -176,6 +176,14 @@
     const totalGv = row ? ((row.buybackGv || row.harga_buyback_gv || 0) * CalcState.keping) : 0;
     const totalResmi = row ? ((row.buybackResmi || row.harga_buyback_resmi || 0) * CalcState.keping) : 0;
     const diff = Math.max(0, totalGv - totalResmi);
+    const pphButik = totalResmi > 10000000 ? Math.round(totalResmi * 0.015) : 0;
+    const totalHematNet = diff + pphButik;
+    const bonusBadgeText = pphButik > 0
+      ? ('Sudah NET · Hemat ±' + fmt(totalHematNet) + ' vs butik')
+      : ('Sudah NET · +' + fmt(diff) + ' di atas resmi');
+    const netNoteText = pphButik > 0
+      ? ('Terima bersih tanpa potong PPh 22 butik (1,5%–3%) · Update ' + syncClean)
+      : ('Terima bersih tanpa potongan · Update ' + syncClean);
 
     container.innerHTML = ''
       + '<section class="hero">'
@@ -218,13 +226,13 @@
             + '  <p class="text-xs muted" style="margin:0">Isi merek, gramasi, dan kirim lewat form di sebelah/bawah — kami infokan penawaran buyback terbaik via WhatsApp.</p>'
             + '</div>'
           : '<div class="row-between">'
-            + '  <span class="label">Estimasi Buyback</span>'
+            + '  <span class="label">Estimasi Buyback NET (Terima Bersih)</span>'
             + '  <span id="calc-summary-tag" class="text-xs muted tabular">' + esc(CalcState.merek) + ' · ' + esc(CalcState.gramasi) + ' g × ' + esc(CalcState.keping) + '</span>'
             + '</div>'
             + '<p id="calc-est-value" class="est-number tabular">≈ ' + fmt(totalGv) + '</p>'
-            + '<div class="row-gap">'
-            + '  <span id="calc-bonus-pill" class="badge badge-success tabular">+' + fmt(diff) + ' di atas resmi</span>'
-            + '  <span id="calc-official-ref" class="text-xs muted tabular">Update ' + esc(syncClean) + '</span>'
+            + '<div class="stack-sm" style="gap:5px">'
+            + '  <div><span id="calc-bonus-pill" class="badge badge-success tabular">' + esc(bonusBadgeText) + '</span></div>'
+            + '  <span id="calc-official-ref" class="text-xs muted tabular">' + esc(netNoteText) + '</span>'
             + '</div>')
       + '      </div>'
       + (isOther
@@ -292,7 +300,7 @@
       + '      </form>'
       + '    </article>'
       + '  </div>'
-      + '  <p class="trust-inline">COD aman · Tanpa riba (<em>yadan bi yadin</em>) · Harga disepakati sebelum bertemu</p>'
+      + '  <p class="trust-inline">Harga NET terima bersih (tanpa potong pajak butik) · COD aman · Yadan bi Yadin</p>'
       + '</div>';
 
     // Bind Cascading Area COD (Kota -> Kecamatan -> Kelurahan)
@@ -305,14 +313,15 @@
       const tGv = (r.buybackGv || r.harga_buyback_gv || 0) * CalcState.keping;
       const tRes = (r.buybackResmi || r.harga_buyback_resmi || 0) * CalcState.keping;
       const df = Math.max(0, tGv - tRes);
+      const pph = tRes > 10000000 ? Math.round(tRes * 0.015) : 0;
       const elVal = container.querySelector('#calc-est-value');
       const elTag = container.querySelector('#calc-summary-tag');
       const elBon = container.querySelector('#calc-bonus-pill');
       const elRef = container.querySelector('#calc-official-ref');
       if (elVal) elVal.textContent = '≈ ' + fmt(tGv);
       if (elTag) elTag.textContent = CalcState.merek + ' · ' + CalcState.gramasi + ' g × ' + CalcState.keping;
-      if (elBon) elBon.textContent = '+' + fmt(df) + ' di atas resmi';
-      if (elRef) elRef.textContent = 'Update ' + syncClean;
+      if (elBon) elBon.textContent = pph > 0 ? ('Sudah NET · Hemat ±' + fmt(df + pph) + ' vs butik') : ('Sudah NET · +' + fmt(df) + ' di atas resmi');
+      if (elRef) elRef.textContent = pph > 0 ? ('Terima bersih tanpa potong PPh 22 butik (1,5%–3%) · Update ' + syncClean) : ('Terima bersih tanpa potongan · Update ' + syncClean);
     }
 
     container.querySelector('#calc-brand').addEventListener('change', function (e) {
@@ -517,44 +526,50 @@
       + (isOtherTab
           ? otherCardHtml
           : ''
+            + '  <div class="gold-callout">'
+            + '    <strong class="text-sm" style="color:var(--primary)">Nilai Plus GoldVest: Harga Buyback Sudah NET (Terima Bersih)</strong>'
+            + '    <p class="muted text-xs" style="margin:3px 0 0">Tanpa potongan pajak atau biaya admin. Di butik resmi, buyback di atas Rp10 juta masih dipotong PPh 22 (1,5% NPWP / 3% non-NPWP) + materai.</p>'
+            + '  </div>'
             // MOBILE-FIRST PRICE LIST (100% PAS LAYAR HP, ZERO TERPOTONG)
             + '  <div class="price-mobile-only">'
             + '    <div class="price-mobile-list tabular">'
-            + '      <div class="price-m-head"><span>' + esc(_selectedBrandTab) + ' · Gramasi</span><span>Buyback GoldVest</span></div>'
+            + '      <div class="price-m-head"><span>' + esc(_selectedBrandTab) + ' · Gramasi</span><span>Buyback NET GoldVest</span></div>'
             + rows.map(function (r) {
                 const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
                 const bbg = r.buybackGv || r.harga_buyback_gv || 0;
                 const bon = Math.max(0, bbg - bbr);
+                const isTaxable = bbr > 10000000;
                 return '<button type="button" class="price-m-row" data-pick-brand="' + esc(r.merek) + '" data-pick-gram="' + esc(r.gramasi) + '">'
                   + '<div>'
                   + '  <div class="price-m-gram">' + esc(r.gramasi) + ' g</div>'
-                  + '  <div class="price-m-sub">Resmi ' + fmt(bbr) + '</div>'
+                  + '  <div class="price-m-sub">Butik ' + fmt(bbr) + (isTaxable ? ' (blm potong pajak)' : '') + '</div>'
                   + '</div>'
                   + '<div class="price-m-right">'
                   + '  <div class="price-m-gv">' + fmt(bbg) + '</div>'
-                  + (bon > 0 ? '<span class="price-m-bonus">+' + fmt(bon) + ' di atas resmi</span>' : '')
+                  + '  <span class="price-m-bonus">NET' + (bon > 0 ? ' · +' + fmt(bon) : ' · Terima Bersih') + '</span>'
                   + '</div>'
                   + '</button>';
               }).join('')
             + '    </div>'
             + '  </div>'
-            // DESKTOP FULL TABLE (TANPA HARGA PASARAN RESMI — FOKUS BUYBACK)
+            // DESKTOP FULL TABLE (TANPA HARGA PASARAN RESMI — FOKUS BUYBACK NET)
             + '  <div class="table-wrap price-desktop-only">'
             + '    <table>'
             + '      <thead><tr>'
-            + '        <th>Gramasi</th><th class="text-right">Buyback Resmi</th>'
-            + '        <th class="text-right col-highlight">Buyback GoldVest</th><th class="text-right">Bonus di Atas Resmi</th><th class="text-right">Aksi</th>'
+            + '        <th>Gramasi</th><th class="text-right">Buyback Butik (Blm Pajak)</th>'
+            + '        <th class="text-right col-highlight">Buyback NET GoldVest</th><th class="text-right">Keuntungan Anda</th><th class="text-right">Aksi</th>'
             + '      </tr></thead>'
             + '      <tbody class="tabular">'
             + rows.map(function (r) {
                 const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
                 const bbg = r.buybackGv || r.harga_buyback_gv || 0;
                 const bon = Math.max(0, bbg - bbr);
+                const pph = bbr > 10000000 ? Math.round(bbr * 0.015) : 0;
                 return '<tr>'
                   + '<td><strong>' + esc(r.gramasi) + ' g</strong></td>'
                   + '<td class="text-right muted">' + fmt(bbr) + '</td>'
                   + '<td class="text-right col-highlight">' + fmt(bbg) + '</td>'
-                  + '<td class="text-right"><span class="badge badge-success">+' + fmt(bon) + '</span></td>'
+                  + '<td class="text-right"><span class="badge badge-success">' + (pph > 0 ? ('NET · Hemat ±' + fmt(bon + pph)) : ('NET · +' + fmt(bon))) + '</span></td>'
                   + '<td class="text-right"><button type="button" class="btn btn-outline btn-sm" data-pick-brand="' + esc(r.merek) + '" data-pick-gram="' + esc(r.gramasi) + '">Hitung &amp; Jual</button></td>'
                   + '</tr>';
               }).join('')
@@ -899,6 +914,10 @@
       + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('award', 24) + '</div><h2 class="h3-title">100% Emas Fisik</h2><p class="muted text-sm" style="margin:0">Hanya melayani logam mulia batangan fisik resmi terverifikasi (Antam, Galeri 24, UBS, Lotus Archi, HRTA Gold, Waris Sampoerna &amp; merek resmi lainnya). Anti emas digital &amp; cicilan berbunga.</p></article>'
       + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('shield-check', 24) + '</div><h2 class="h3-title">Anti Skema Segitiga</h2><p class="muted text-sm" style="margin:0">Pembeli dan penjual bertemu langsung atau melalui mekanisme wakil resmi dengan mutasi rekening terverifikasi.</p></article>'
       + '  </section>'
+      + '  <div class="gold-callout">'
+      + '    <h2 class="h3-title">Keunggulan Harga Buyback NET (Terima Bersih)</h2>'
+      + '    <p class="muted text-sm" style="margin:6px 0 0">Di butik resmi, penjualan kembali (buyback) di atas Rp10 juta masih dikenakan potongan <strong>PPh 22 sebesar 1,5% (NPWP) atau 3% (non-NPWP)</strong> ditambah biaya materai. Di <strong>GoldVest</strong>, harga buyback yang Anda lihat dan kunci adalah <strong>nominal NET terima bersih</strong> — langsung masuk utuh tanpa potongan tambahan.</p>'
+      + '  </div>'
       + '  <section class="stack-md">'
       + '    <h2 class="h2-title">6 Langkah Protokol COD Aman</h2>'
       + '    <div class="grid-3">'
@@ -921,8 +940,9 @@
       + '  </section>'
       + '  <section class="stack-sm">'
       + '    <h2 class="h2-title">Pertanyaan Umum (FAQ)</h2>'
-      + '    <details class="faq-item" open><summary>Apakah GoldVest menerima emas batangan tanpa nota pembelian?<span>+</span></summary><p>Ya, selama fisik emas dan kemasan/sertifikat asli lolos pengecekan fisik bersama saat COD, serta penjual menandatangani pernyataan keabsahan kepemilikan pada Tanda Terima.</p></details>'
-      + '    <details class="faq-item"><summary>Di mana saja area COD resmi GoldVest?<span>+</span></summary><p>Area layanan utama kami mencakup seluruh wilayah Jakarta (Pusat, Selatan, Timur, Barat, Utara) serta Kota &amp; Kabupaten Bekasi di lokasi publik ber-CCTV (lobi bank / mall).</p></details>'
+      + '    <details class="faq-item" open><summary>Apakah harga buyback di GoldVest masih dipotong pajak PPh 22 seperti di butik resmi?<span>+</span></summary><p>Tidak. Harga buyback GoldVest yang ditampilkan dan disepakati saat kunci harga sudah <strong>NET (terima bersih 100%)</strong> tanpa potongan pajak atau admin. Sebagai perbandingan, di butik resmi transaksi buyback di atas Rp10 juta masih dipotong PPh 22 sebesar 1,5% (pemegang NPWP) atau 3% (non-NPWP) plus materai.</p></details>'
+      + '    <details class="faq-item"><summary>Apakah GoldVest menerima emas batangan tanpa nota pembelian?<span>+</span></summary><p>Ya, selama fisik emas dan kemasan/sertifikat asli lolos pengecekan fisik bersama saat COD, serta penjual menandatangani pernyataan keabsahan kepemilikan pada Tanda Terima.</p></details>'
+      + '    <details class="faq-item"><summary>Di mana saja area COD resmi GoldVest?<span>+</span></summary><p>Area layanan kami mencakup seluruh wilayah Jakarta &amp; Sekitarnya (Jakarta Pusat, Selatan, Timur, Barat, Utara, Kota/Kab. Bekasi, Depok, Tangerang, Tangerang Selatan, dan Bogor) di lokasi publik ber-CCTV (lobi bank / mall).</p></details>'
       + '    <details class="faq-item"><summary>Bagaimana perbedaan Beli-Putus dan Akad Wakalah?<span>+</span></summary><p>Pada Beli-Putus, GoldVest membeli langsung emas Anda di tempat. Pada Akad Wakalah (umumnya gramasi besar 50g–100g+), GoldVest menjadi wakil tepercaya untuk mencarikan bandar/pembeli dengan harga optimal dan ujrah (fee) yang disepakati di awal.</p></details>'
       + '    <details class="faq-item"><summary>Bagaimana cara mengecek keaslian PDF Nota / Akad QR?<span>+</span></summary><p>Pindai QR Code pada dokumen PDF Anda atau masukkan kode dokumen (GV-DOC-...) di halaman Lacak &amp; Cek QR untuk melihat status validasi resmi GoldVest.</p></details>'
       + '  </section>'

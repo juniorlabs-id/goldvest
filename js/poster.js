@@ -81,7 +81,7 @@
 
     // Gold Pill Badge
     y += 42;
-    const badgeW = 540, badgeH = 54;
+    const badgeW = 760, badgeH = 54;
     ctx.fillStyle = 'rgba(207, 168, 74, 0.18)';
     roundRect(ctx, (W - badgeW) / 2, y, badgeW, badgeH, 27);
     ctx.fill();
@@ -89,8 +89,8 @@
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#FBF5E6';
-    ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('TERIMA BUYBACK DI ATAS HARGA BUTIK', W / 2, y + 36);
+    ctx.font = '700 23px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('HARGA BUYBACK NET · TERIMA BERSIH TANPA POTONG PAJAK', W / 2, y + 36);
 
     // 4. Elevated Price Table Card
     y += isStory ? 105 : 82;
@@ -116,7 +116,7 @@
     ctx.textAlign = 'left';
     ctx.fillText('GRAMASI', cardX + 42, y + 48);
     ctx.textAlign = 'right';
-    ctx.fillText('BUYBACK GOLDVEST', cardX + cardW - 42, y + 48);
+    ctx.fillText('BUYBACK NET GOLDVEST', cardX + cardW - 42, y + 48);
 
     // Table Rows
     let ry = y + 78;
@@ -141,10 +141,11 @@
       ctx.fillText(formatRp(r.harga_buyback_gv || r.buybackGv), cardX + cardW - 42, midY - 6);
 
       const bonus = Number(r.bonus_buyback_gv || r.bonusGv) || 0;
-      if (bonus > 0) {
+      const bbr = Number(r.harga_buyback_resmi || r.buybackResmi) || 0;
+      if (bonus > 0 || bbr > 10000000) {
         ctx.fillStyle = '#166534';
         ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('+' + formatRp(bonus) + ' di atas resmi', cardX + cardW - 42, midY + 24);
+        ctx.fillText(bbr > 10000000 ? 'Sudah NET · Tanpa potong PPh 22 butik' : ('Sudah NET · +' + formatRp(bonus) + ' di atas butik'), cardX + cardW - 42, midY + 24);
       }
       ry += rowH;
     });
