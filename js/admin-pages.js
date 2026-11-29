@@ -211,6 +211,14 @@
   // ==========================================================================
   // W-09: MANAJEMEN HARGA HARIAN & POSTER STATUS WA (JPG/PNG)
   // ==========================================================================
+  function normWa0(v) {
+    let s = String(v || '').replace(/[^\d]/g, '');
+    if (!s) return '';
+    if (s.indexOf('62') === 0) s = '0' + s.slice(2);
+    else if (s.charAt(0) !== '0') s = '0' + s;
+    return s;
+  }
+
   function renderPricesAdmin(container, data) {
     const esc = w.GVApi.escHtml;
     const fmt = w.GVApi.formatRp;
@@ -218,6 +226,8 @@
     const rows = (d.rows || []).filter(function (r) { return r.merek === AdminState.priceBrand; })
       .sort(function (a, b) { return Number(a.gramasi) - Number(b.gramasi); });
     const settingsObj = (getCached('settings', { settings: {} }).settings) || {};
+    const cfg = w.GOLDVEST_CONFIG || {};
+    const waDisplay = normWa0(settingsObj.WA_ADMIN || cfg.DEFAULT_WA_ADMIN || '08561254689');
 
     container.innerHTML = ''
       + '<div class="stack-md">'
@@ -231,8 +241,8 @@
       + '    </div>'
       + '  </div>'
       + (d.syncStatus === 'fallback' ? '<div class="gold-callout" style="background:var(--warning-bg);border-left-color:var(--warning-fg);color:var(--warning-fg)"><strong>Mode Fallback Manual:</strong> Sumber harga otomatis sedang tidak merespons. Harga valid terakhir dipertahankan dan bisa Anda ubah langsung di tabel bawah.</div>' : '')
-      + '  <div class="grid-split-62">'
-      + '    <section class="card-admin stack-md">'
+      + '  <div class="grid-prices-poster">'
+      + '    <section class="card-admin stack-md" style="min-width:0">'
       + '      <div class="pills-wrap" id="adm-brand-tabs">'
       + w.GVApi.BRANDS.map(function (b) {
           return '<button type="button" class="pill pill-white' + (b === AdminState.priceBrand ? ' active' : '') + '" data-b="' + esc(b) + '">' + esc(b) + '</button>';
@@ -240,10 +250,10 @@
       + '      </div>'
       + '      <div class="sand-box row-between" style="padding:12px 14px">'
       + '        <span class="text-sm"><strong>Bonus Buyback Massal (+Rp/gram)</strong> untuk ' + esc(AdminState.priceBrand) + '</span>'
-      + '        <div class="row-gap"><input id="bulk-bonus-in" type="number" value="' + esc(d.defaultBonus || 10000) + '" class="input input-sm tabular" style="width:120px" /><button id="btn-apply-bonus" type="button" class="btn btn-navy btn-sm">Terapkan</button></div>'
+      + '        <div class="row-gap"><input id="bulk-bonus-in" type="number" value="' + esc(d.defaultBonus || 10000) + '" class="input input-sm tabular" style="width:110px" /><button id="btn-apply-bonus" type="button" class="btn btn-navy btn-sm">Terapkan</button></div>'
       + '      </div>'
       + '      <div class="table-wrap" style="box-shadow:none">'
-      + '        <table><thead><tr><th>Gram</th><th class="text-right">Pasaran Resmi</th><th class="text-right">Buyback Resmi</th><th class="text-right col-highlight">Buyback GV</th><th class="text-right">Jual GV</th><th class="text-right">Spread</th></tr></thead>'
+      + '        <table><thead><tr><th>Gram</th><th class="text-right">Pasaran</th><th class="text-right">Buyback Butik</th><th class="text-right col-highlight">Buyback NET GV</th><th class="text-right">Jual GV</th><th class="text-right">Spread</th></tr></thead>'
       + '        <tbody id="price-edit-tbody" class="tabular">'
       + rows.map(function (r) {
           const pas = r.harga_pasaran_resmi || r.pasaranResmi || 0;
@@ -253,30 +263,31 @@
           const sp = Math.max(0, jgv - bbg);
           const pct = jgv > 0 ? Math.round((sp / jgv) * 1000) / 10 : 0;
           return '<tr data-id="' + esc(r.id_harga) + '" data-merek="' + esc(r.merek) + '" data-gram="' + esc(r.gramasi) + '">'
-            + '<td><strong>' + esc(r.gramasi) + ' g</strong></td>'
-            + '<td><input type="number" class="input input-sm text-right tabular p-pas" value="' + pas + '" style="width:118px" /></td>'
-            + '<td><input type="number" class="input input-sm text-right tabular p-bbr" value="' + bbr + '" style="width:118px" /></td>'
-            + '<td class="col-highlight"><input type="number" class="input input-sm text-right tabular p-bbg" value="' + bbg + '" style="width:118px;font-weight:700" /></td>'
-            + '<td><input type="number" class="input input-sm text-right tabular p-jgv" value="' + jgv + '" style="width:118px" /></td>'
-            + '<td class="text-right text-xs" style="color:var(--success-fg);font-weight:700">' + fmt(sp) + ' (' + pct + '%)</td>'
+            + '<td style="white-space:nowrap"><strong>' + esc(r.gramasi) + ' g</strong></td>'
+            + '<td><input type="number" class="input input-sm text-right tabular price-tbl-input p-pas" value="' + pas + '" /></td>'
+            + '<td><input type="number" class="input input-sm text-right tabular price-tbl-input p-bbr" value="' + bbr + '" /></td>'
+            + '<td class="col-highlight"><input type="number" class="input input-sm text-right tabular price-tbl-input p-bbg" value="' + bbg + '" style="font-weight:700" /></td>'
+            + '<td><input type="number" class="input input-sm text-right tabular price-tbl-input p-jgv" value="' + jgv + '" /></td>'
+            + '<td class="text-right text-xs" style="color:var(--success-fg);font-weight:700;white-space:nowrap">' + fmt(sp) + ' (' + pct + '%)</td>'
             + '</tr>';
         }).join('')
       + '        </tbody></table>'
       + '      </div>'
       + '    </section>'
-      // RIGHT: POSTER GENERATOR
+      // RIGHT: POSTER GENERATOR (LEBAR 360px, TOMBOL RAPI, BISA DIPERBESAR)
       + '    <section class="card-admin stack-md">'
       + '      <div class="row-between">'
       + '        <h2 class="h3-title">Poster Tabel Harga WA</h2>'
-      + '        <div class="row-gap">'
-      + '          <button type="button" class="btn btn-sm ' + (AdminState.posterFormat === 'story' ? 'btn-navy' : 'btn-ghost') + '" data-pfmt="story">Story 9:16</button>'
-      + '          <button type="button" class="btn btn-sm ' + (AdminState.posterFormat === 'feed' ? 'btn-navy' : 'btn-ghost') + '" data-pfmt="feed">Feed 4:5</button>'
-      + '        </div>'
+      + '        <button id="btn-zoom-poster" type="button" class="btn btn-ghost btn-sm" title="Perbesar Pratinjau">' + w.icon('maximize', 14) + '<span>Perbesar</span></button>'
       + '      </div>'
-      + '      <div class="poster-canvas-box"><canvas id="gv-poster-canvas"></canvas></div>'
-      + '      <div class="grid-2" style="gap:10px">'
-      + '        <button id="btn-dl-jpg" type="button" class="btn btn-gold btn-full">' + w.icon('download', 16) + '<span>Unduh JPG</span></button>'
-      + '        <button id="btn-dl-png" type="button" class="btn btn-outline btn-full">' + w.icon('download', 16) + '<span>Unduh PNG</span></button>'
+      + '      <div class="seg-tabs">'
+      + '        <button type="button" class="seg-tab' + (AdminState.posterFormat === 'story' ? ' active' : '') + '" data-pfmt="story">Story WA 9:16</button>'
+      + '        <button type="button" class="seg-tab' + (AdminState.posterFormat === 'feed' ? ' active' : '') + '" data-pfmt="feed">Feed IG 4:5</button>'
+      + '      </div>'
+      + '      <div class="poster-canvas-box"><canvas id="gv-poster-canvas" title="Klik untuk memperbesar poster"></canvas></div>'
+      + '      <div class="grid-2-always">'
+      + '        <button id="btn-dl-jpg" type="button" class="btn btn-gold btn-sm btn-full">' + w.icon('download', 15) + '<span>Unduh JPG</span></button>'
+      + '        <button id="btn-dl-png" type="button" class="btn btn-outline btn-sm btn-full">' + w.icon('download', 15) + '<span>Unduh PNG</span></button>'
       + '      </div>'
       + '    </section>'
       + '  </div>'
@@ -289,13 +300,31 @@
         brandName: settingsObj.BRAND_NAMA || 'GoldVest',
         merek: AdminState.priceBrand,
         lastSync: d.lastSync || 'Hari Ini',
-        waAdmin: settingsObj.WA_ADMIN || '0811-9876-543',
+        waAdmin: waDisplay,
         area: settingsObj.AREA_LAYANAN || 'Jakarta & Sekitarnya',
-        domain: (settingsObj.APP_URL || 'goldvest.id').replace(/^https?:\/\//, ''),
+        domain: (settingsObj.APP_URL || cfg.DOMAIN || 'goldvest.web.id').replace(/^https?:\/\//, ''),
         rows: rows
       });
     }
     drawPosterNow();
+
+    function openZoomPoster() {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      w.GVApp.openModal('Pratinjau Poster — ' + AdminState.priceBrand, ''
+        + '<div class="stack-md">'
+        + '  <div style="text-align:center;background:var(--primary-dark);padding:12px;border-radius:12px">'
+        + '    <img src="' + dataUrl + '" alt="Pratinjau Poster Penuh" style="max-height:70vh;margin:0 auto;border-radius:8px" />'
+        + '  </div>'
+        + '  <div class="grid-2-always">'
+        + '    <button id="zm-dl-jpg" type="button" class="btn btn-gold btn-full">' + w.icon('download', 15) + '<span>Unduh JPG</span></button>'
+        + '    <button id="zm-dl-png" type="button" class="btn btn-outline btn-full">' + w.icon('download', 15) + '<span>Unduh PNG</span></button>'
+        + '  </div>'
+        + '</div>');
+      document.getElementById('zm-dl-jpg').addEventListener('click', function () { w.GVPoster.downloadPoster(canvas, 'jpg', 'GoldVest-Harga-' + AdminState.priceBrand); });
+      document.getElementById('zm-dl-png').addEventListener('click', function () { w.GVPoster.downloadPoster(canvas, 'png', 'GoldVest-Harga-' + AdminState.priceBrand); });
+    }
+    container.querySelector('#btn-zoom-poster').addEventListener('click', openZoomPoster);
+    canvas.addEventListener('click', openZoomPoster);
 
     container.querySelector('#adm-brand-tabs').addEventListener('click', function (e) {
       const b = e.target.closest('[data-b]');
@@ -351,15 +380,92 @@
   }
 
   // ==========================================================================
-  // W-10: PIPELINE PELUANG & KUNCI HARGA
+  // W-10: PIPELINE PELUANG & KUNCI HARGA (1 LAYAR PENUH + MODAL DETAIL)
   // ==========================================================================
+  function openLeadDetailModal(activeLead, partners) {
+    if (!activeLead) return;
+    const esc = w.GVApi.escHtml;
+    const waDisplay = normWa0(activeLead.no_wa);
+    const wa62 = waDisplay.replace(/^0/, '62');
+
+    w.GVApp.openModal('Detail & Kunci Harga — ' + activeLead.kode_lead, ''
+      + '<div class="stack-md">'
+      + '  <div class="row-between" style="padding-bottom:8px;border-bottom:1px solid var(--outline)">'
+      + '    <div><strong>' + esc(activeLead.nama_penjual) + '</strong> · <span class="mono text-xs">' + esc(waDisplay) + '</span>'
+      + '    <div class="text-xs muted">' + esc(activeLead.merek) + ' ' + esc(activeLead.gramasi) + ' g × ' + esc(activeLead.jumlah_keping || 1) + ' · ' + esc(activeLead.kota_area) + '</div>'
+      + '    <div class="text-xs muted">Kelengkapan: ' + esc(activeLead.kelengkapan || '-') + '</div></div>'
+      + statusPill(activeLead.status)
+      + '  </div>'
+      + ((activeLead.foto_emas_url || activeLead.foto_sertifikat_url)
+          ? '<div class="grid-2-always">'
+            + (activeLead.foto_emas_url ? '<a href="' + esc(activeLead.foto_emas_url) + '" target="_blank" rel="noopener"><img src="' + esc(activeLead.foto_emas_url) + '" alt="Foto Emas" style="height:86px;width:100%;object-fit:cover;border-radius:8px;border:1px solid var(--outline)" /></a>' : '')
+            + (activeLead.foto_sertifikat_url ? '<a href="' + esc(activeLead.foto_sertifikat_url) + '" target="_blank" rel="noopener"><img src="' + esc(activeLead.foto_sertifikat_url) + '" alt="Sertifikat" style="height:86px;width:100%;object-fit:cover;border-radius:8px;border:1px solid var(--outline)" /></a>' : '')
+            + '</div>'
+          : '')
+      + '  <form id="lock-price-form" class="sand-box stack-sm">'
+      + '    <div class="grid-2-always">'
+      + '      <div class="field"><label class="label">Status Pipeline</label><select id="lp-status" class="select select-sm">'
+      + ['Baru', 'Nego', 'Terkunci', 'Proses_COD', 'Selesai', 'Batal'].map(function (st) {
+          return '<option value="' + st + '"' + (activeLead.status === st ? ' selected' : '') + '>' + st.replace('_', ' ') + '</option>';
+        }).join('')
+      + '      </select></div>'
+      + '      <div class="field"><label class="label">Harga Terkunci (Rp)</label><input id="lp-harga" type="number" class="input input-sm tabular" value="' + (activeLead.harga_terkunci || activeLead.estimasi_awal || 0) + '" /></div>'
+      + '    </div>'
+      + '    <div class="grid-2-always">'
+      + '      <div class="field"><label class="label">Batas Jam Berlaku</label><input id="lp-batas" type="text" class="input input-sm" value="' + esc(activeLead.batas_waktu_kunci || 'Hari ini · 17:00 WIB') + '" /></div>'
+      + '      <div class="field"><label class="label">Skema Deal</label><select id="lp-skema" class="select select-sm"><option value="beli_putus"' + (activeLead.skema_deal !== 'wakalah_makelar' ? ' selected' : '') + '>Beli-Putus (Modal Sendiri)</option><option value="wakalah_makelar"' + (activeLead.skema_deal === 'wakalah_makelar' ? ' selected' : '') + '>Makelar / Akad Wakalah</option></select></div>'
+      + '    </div>'
+      + '    <div class="field"><label class="label">Bandar / Toko Tujuan (CRM)</label><select id="lp-bandar" class="select select-sm"><option value="">-- Simpan Stok Sendiri / Pilih Bandar --</option>'
+      + partners.map(function (p) { return '<option value="' + esc(p.id_mitra) + '"' + (activeLead.id_bandar_tujuan === p.id_mitra ? ' selected' : '') + '>' + esc(p.nama_mitra) + ' (' + esc(p.kota_area) + ' · Sikap ' + esc(p.sikap) + ')</option>'; }).join('')
+      + '    </select></div>'
+      + '    <button type="submit" class="btn btn-navy btn-full btn-sm">Simpan &amp; Update Status</button>'
+      + '  </form>'
+      + '  <div class="stack-sm">'
+      + '    <button id="btn-copy-bandar" type="button" class="btn btn-outline-gold btn-full btn-sm">' + w.icon('copy', 14) + '<span>Salin Info Lempar ke Bandar (Tanpa Kontak)</span></button>'
+      + '    <div class="grid-2-always">'
+      + '      <a href="https://wa.me/' + esc(wa62) + '?text=' + encodeURIComponent('Assalamu\'alaikum ' + activeLead.nama_penjual + ', saya Admin GoldVest menindaklanjuti pengajuan buyback ' + activeLead.kode_lead + ' (' + activeLead.merek + ' ' + activeLead.gramasi + 'g).') + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline-green btn-sm btn-full">' + w.icon('message-circle', 14) + '<span>Chat WA Penjual</span></a>'
+      + '      <button id="btn-goto-cod" type="button" class="btn btn-gold btn-sm btn-full">Checklist COD &amp; PDF →</button>'
+      + '    </div>'
+      + '  </div>'
+      + '</div>');
+
+    document.getElementById('lock-price-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const res = await w.GVApi.api('updateLead', {
+        kode_lead: activeLead.kode_lead,
+        status: document.getElementById('lp-status').value,
+        harga_terkunci: Number(document.getElementById('lp-harga').value) || 0,
+        batas_waktu_kunci: document.getElementById('lp-batas').value.trim(),
+        skema_deal: document.getElementById('lp-skema').value,
+        id_bandar_tujuan: document.getElementById('lp-bandar').value
+      });
+      w.GVApp.toast(res.message || 'Status diperbarui.', res.success ? 'success' : 'error');
+      if (res.success) { w.GVApp.closeModal(); w.GVApp.refreshCurrent(true); }
+    });
+
+    document.getElementById('btn-copy-bandar').addEventListener('click', function () {
+      const text = 'INFO BARANG READY LEMPAR (GOLDVEST)\n'
+        + '• Merek: ' + activeLead.merek + ' ' + activeLead.gramasi + ' g × ' + (activeLead.jumlah_keping || 1) + ' keping\n'
+        + '• Kelengkapan: ' + (activeLead.kelengkapan || 'Lengkap') + '\n'
+        + '• Area COD: ' + activeLead.kota_area + '\n'
+        + '• Status: Harga terkunci, siap COD hari ini. Mohon info harga ambil tertinggi.';
+      navigator.clipboard.writeText(text).then(function () {
+        w.GVApp.toast('Info lempar ke bandar disalin (tanpa nomor/nama pemilik)!', 'success');
+      });
+    });
+
+    document.getElementById('btn-goto-cod').addEventListener('click', function () {
+      AdminState.codLeadCode = activeLead.kode_lead;
+      w.GVApp.closeModal();
+      location.hash = '#/admin/cod';
+    });
+  }
+
   function renderPipeline(container, data) {
     const esc = w.GVApi.escHtml;
     const fmt = w.GVApi.formatRp;
     const leads = Array.isArray(data) ? data : getCached('leads', []);
     const partners = getCached('partners', []);
-    if (!AdminState.selectedLeadCode && leads.length) AdminState.selectedLeadCode = leads[0].kode_lead;
-    const activeLead = leads.find(function (l) { return l.kode_lead === AdminState.selectedLeadCode; }) || leads[0] || null;
 
     const cols = [
       { key: 'Baru', label: 'Baru', cls: '' },
@@ -375,26 +481,23 @@
       + '    <div class="row-gap">'
       + '      <button type="button" class="btn btn-sm ' + (AdminState.pipelineView === 'kanban' ? 'btn-navy' : 'btn-ghost') + '" data-pview="kanban">Kanban</button>'
       + '      <button type="button" class="btn btn-sm ' + (AdminState.pipelineView === 'table' ? 'btn-navy' : 'btn-ghost') + '" data-pview="table">Tabel</button>'
+      + '      <span class="text-xs muted">Klik kartu mana saja untuk mengunci harga &amp; aksi</span>'
       + '    </div>'
       + '    <button id="btn-add-lead" type="button" class="btn btn-gold btn-sm">' + w.icon('plus', 15) + '<span>Tambah Peluang Manual</span></button>'
       + '  </div>'
-      + '  <div class="grid-split-62">'
-      // LEFT: KANBAN / TABLE
-      + '    <div>'
       + (AdminState.pipelineView === 'kanban'
           ? '<div class="kanban-wrap">' + cols.map(function (c) {
               const items = leads.filter(function (l) { return l.status === c.key; });
               return '<div class="kanban-col ' + c.cls + '">'
                 + '<div class="row-between"><strong class="text-sm">' + c.label + '</strong><span class="badge badge-neutral tabular">' + items.length + '</span></div>'
-                + items.map(function (l) {
-                    const sel = activeLead && activeLead.kode_lead === l.kode_lead;
-                    return '<article class="kanban-card' + (sel ? ' selected' : '') + '" data-sel-lead="' + esc(l.kode_lead) + '">'
+                + (items.length ? items.map(function (l) {
+                    return '<article class="kanban-card" data-sel-lead="' + esc(l.kode_lead) + '">'
                       + '<div class="row-between"><span class="mono text-xs" style="font-weight:700;color:var(--primary)">' + esc(l.kode_lead.slice(-7)) + '</span>' + (l.batas_waktu_kunci ? '<span class="badge badge-navy text-xs">' + esc(l.batas_waktu_kunci.slice(-9)) + '</span>' : '') + '</div>'
-                      + '<div style="font-weight:700;margin-top:4px">' + esc(l.merek) + ' · ' + esc(l.gramasi) + ' g</div>'
+                      + '<div style="font-weight:700;margin-top:4px;font-size:13px">' + esc(l.merek) + ' · ' + esc(l.gramasi) + ' g</div>'
                       + '<div class="text-xs muted">' + esc(l.nama_penjual) + ' · ' + esc(l.kota_area) + '</div>'
                       + '<div class="tabular text-sm" style="font-weight:800;margin-top:6px;color:var(--primary)">' + fmt(l.harga_terkunci || l.estimasi_awal) + '</div>'
                       + '</article>';
-                  }).join('')
+                  }).join('') : '<p class="text-xs muted text-center" style="margin:24px 0">Kosong</p>')
                 + '</div>';
             }).join('') + '</div>'
           : '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Penjual</th><th>Emas</th><th>Nominal</th><th>Status</th></tr></thead><tbody>'
@@ -402,44 +505,6 @@
                 return '<tr data-sel-lead="' + esc(l.kode_lead) + '" style="cursor:pointer"><td class="mono text-xs"><strong>' + esc(l.kode_lead) + '</strong></td><td>' + esc(l.nama_penjual) + '<div class="text-xs muted">' + esc(l.kota_area) + '</div></td><td>' + esc(l.merek) + ' ' + esc(l.gramasi) + 'g</td><td class="tabular"><strong>' + fmt(l.harga_terkunci || l.estimasi_awal) + '</strong></td><td>' + statusPill(l.status) + '</td></tr>';
               }).join('')
             + '</tbody></table></div>')
-      + '    </div>'
-      // RIGHT: DETAIL & KUNCI HARGA DRAWER
-      + '    <aside class="card-admin stack-md">'
-      + (activeLead
-          ? '<div class="row-between" style="padding-bottom:10px;border-bottom:1px solid var(--outline)">'
-            + '  <div><span class="mono" style="font-weight:800;color:var(--primary)">' + esc(activeLead.kode_lead) + '</span><div class="text-sm muted">' + esc(activeLead.nama_penjual) + ' · ' + esc(activeLead.no_wa) + '</div></div>'
-            + statusPill(activeLead.status)
-            + '</div>'
-            + '<div class="text-sm"><strong>' + esc(activeLead.merek) + ' ' + esc(activeLead.gramasi) + ' g × ' + esc(activeLead.jumlah_keping || 1) + '</strong> · ' + esc(activeLead.kota_area) + '<div class="text-xs muted">Kelengkapan: ' + esc(activeLead.kelengkapan || '-') + '</div></div>'
-            + ((activeLead.foto_emas_url || activeLead.foto_sertifikat_url)
-                ? '<div class="grid-2" style="gap:8px">'
-                  + (activeLead.foto_emas_url ? '<a href="' + esc(activeLead.foto_emas_url) + '" target="_blank" rel="noopener"><img src="' + esc(activeLead.foto_emas_url) + '" alt="Foto Emas" style="height:82px;width:100%;object-fit:cover;border-radius:8px;border:1px solid var(--outline)" /></a>' : '')
-                  + (activeLead.foto_sertifikat_url ? '<a href="' + esc(activeLead.foto_sertifikat_url) + '" target="_blank" rel="noopener"><img src="' + esc(activeLead.foto_sertifikat_url) + '" alt="Sertifikat" style="height:82px;width:100%;object-fit:cover;border-radius:8px;border:1px solid var(--outline)" /></a>' : '')
-                  + '</div>'
-                : '')
-            + '<form id="lock-price-form" class="sand-box stack-sm">'
-            + '  <h3 class="h3-title">Kotak Kunci Harga</h3>'
-            + '  <div class="field"><label class="label">Status Pipeline</label><select id="lp-status" class="select select-sm">'
-            + ['Baru', 'Nego', 'Terkunci', 'Proses_COD', 'Selesai', 'Batal'].map(function (st) {
-                return '<option value="' + st + '"' + (activeLead.status === st ? ' selected' : '') + '>' + st.replace('_', ' ') + '</option>';
-              }).join('')
-            + '  </select></div>'
-            + '  <div class="field"><label class="label">Harga Terkunci (Rp)</label><input id="lp-harga" type="number" class="input input-sm tabular" value="' + (activeLead.harga_terkunci || activeLead.estimasi_awal || 0) + '" /></div>'
-            + '  <div class="field"><label class="label">Batas Jam Berlaku</label><input id="lp-batas" type="text" class="input input-sm" value="' + esc(activeLead.batas_waktu_kunci || 'Hari ini · 17:00 WIB') + '" /></div>'
-            + '  <div class="field"><label class="label">Skema Deal</label><select id="lp-skema" class="select select-sm"><option value="beli_putus"' + (activeLead.skema_deal !== 'wakalah_makelar' ? ' selected' : '') + '>Beli-Putus (Modal Sendiri)</option><option value="wakalah_makelar"' + (activeLead.skema_deal === 'wakalah_makelar' ? ' selected' : '') + '>Makelar / Akad Wakalah</option></select></div>'
-            + '  <div class="field"><label class="label">Bandar / Toko Tujuan (CRM)</label><select id="lp-bandar" class="select select-sm"><option value="">-- Pilih Bandar / Simpan Sendiri --</option>'
-            + partners.map(function (p) { return '<option value="' + esc(p.id_mitra) + '"' + (activeLead.id_bandar_tujuan === p.id_mitra ? ' selected' : '') + '>' + esc(p.nama_mitra) + ' (' + esc(p.kota_area) + ' · Sikap ' + esc(p.sikap) + ')</option>'; }).join('')
-            + '  </select></div>'
-            + '  <button type="submit" class="btn btn-navy btn-full btn-sm">Kunci Harga &amp; Update Status</button>'
-            + '</form>'
-            + '<div class="stack-sm">'
-            + '  <button id="btn-copy-bandar" type="button" class="btn btn-outline-gold btn-full btn-sm">' + w.icon('copy', 14) + '<span>Salin Info Lempar ke Bandar (Tanpa Kontak)</span></button>'
-            + '  <a href="https://wa.me/' + esc(String(activeLead.no_wa || '').replace(/^0/, '62')) + '?text=' + encodeURIComponent('Assalamu\'alaikum ' + activeLead.nama_penjual + ', saya Admin GoldVest menindaklanjuti pengajuan buyback ' + activeLead.kode_lead + ' (' + activeLead.merek + ' ' + activeLead.gramasi + 'g).') + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline-green btn-full btn-sm">' + w.icon('message-circle', 14) + '<span>Chat WA Penjual</span></a>'
-            + '  <button id="btn-goto-cod" type="button" class="btn btn-gold btn-full btn-sm">Lanjut ke Checklist COD &amp; Akad PDF →</button>'
-            + '</div>'
-          : '<p class="muted text-sm">Belum ada peluang masuk. Klik Tambah Peluang Manual atau tunggu form publik.</p>')
-      + '    </aside>'
-      + '  </div>'
       + '</div>';
 
     container.querySelectorAll('[data-pview]').forEach(function (b) {
@@ -450,43 +515,13 @@
     });
     container.querySelectorAll('[data-sel-lead]').forEach(function (el) {
       el.addEventListener('click', function () {
-        AdminState.selectedLeadCode = el.getAttribute('data-sel-lead');
-        renderPipeline(container, leads);
+        const kode = el.getAttribute('data-sel-lead');
+        AdminState.selectedLeadCode = kode;
+        const found = leads.find(function (l) { return l.kode_lead === kode; });
+        openLeadDetailModal(found, partners);
       });
     });
     container.querySelector('#btn-add-lead').addEventListener('click', openAddLeadModal);
-
-    if (activeLead) {
-      container.querySelector('#lock-price-form').addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const res = await w.GVApi.api('updateLead', {
-          kode_lead: activeLead.kode_lead,
-          status: container.querySelector('#lp-status').value,
-          harga_terkunci: Number(container.querySelector('#lp-harga').value) || 0,
-          batas_waktu_kunci: container.querySelector('#lp-batas').value.trim(),
-          skema_deal: container.querySelector('#lp-skema').value,
-          id_bandar_tujuan: container.querySelector('#lp-bandar').value
-        });
-        w.GVApp.toast(res.message || 'Status diperbarui.', res.success ? 'success' : 'error');
-        if (res.success) w.GVApp.refreshCurrent(true);
-      });
-
-      container.querySelector('#btn-copy-bandar').addEventListener('click', function () {
-        const text = 'INFO BARANG READY LEMPAR (GOLDVEST)\n'
-          + '• Merek: ' + activeLead.merek + ' ' + activeLead.gramasi + ' g × ' + (activeLead.jumlah_keping || 1) + ' keping\n'
-          + '• Kelengkapan: ' + (activeLead.kelengkapan || 'Lengkap') + '\n'
-          + '• Area COD: ' + activeLead.kota_area + '\n'
-          + '• Status: Harga terkunci, siap COD hari ini. Mohon info harga ambil tertinggi.';
-        navigator.clipboard.writeText(text).then(function () {
-          w.GVApp.toast('Info lempar ke bandar disalin (tanpa nomor/nama pemilik)!', 'success');
-        });
-      });
-
-      container.querySelector('#btn-goto-cod').addEventListener('click', function () {
-        AdminState.codLeadCode = activeLead.kode_lead;
-        location.hash = '#/admin/cod';
-      });
-    }
   }
 
   function openAddLeadModal() {
@@ -578,28 +613,38 @@
       // RIGHT: DEAL CALCULATOR + PDF GENERATOR
       + '    <section class="stack-md">'
       + '      <article class="card-admin stack-md">'
-      + '        <h2 class="h3-title">Kalkulator Deal (3 Mode)</h2>'
+      + '        <h2 class="h3-title">Kalkulator Deal</h2>'
       + '        <div class="seg-tabs" id="deal-mode-tabs">'
       + '          <button type="button" class="seg-tab' + (AdminState.dealMode === 'beli_putus' ? ' active' : '') + '" data-dmode="beli_putus">Beli-Putus</button>'
-      + '          <button type="button" class="seg-tab' + (AdminState.dealMode === 'wakalah' ? ' active' : '') + '" data-dmode="wakalah">Wakalah Fee 2 Sisi</button>'
+      + '          <button type="button" class="seg-tab' + (AdminState.dealMode === 'wakalah' ? ' active' : '') + '" data-dmode="wakalah">Wakalah Fee</button>'
       + '          <button type="button" class="seg-tab' + (AdminState.dealMode === 'split50' ? ' active' : '') + '" data-dmode="split50">Bagi Hasil 50:50</button>'
+      + '        </div>'
+      + '        <div id="dc-stok-opt" class="stack-sm' + (AdminState.dealMode === 'beli_putus' ? '' : ' hidden') + '">'
+      + '          <label class="chk-row" style="padding:8px 12px;background:var(--accent-soft);border-color:rgba(207,168,74,0.45)">'
+      + '            <input id="dc-belum-jual" type="checkbox" />'
+      + '            <span class="text-sm"><strong>Barang baru dibeli &amp; belum dijual</strong> (simpan sebagai Stok Aktif)</span>'
+      + '          </label>'
+      + '          <label id="dc-auto-kat-wrap" class="chk-row hidden" style="padding:7px 12px">'
+      + '            <input id="dc-auto-kat" type="checkbox" checked />'
+      + '            <span class="text-xs">Otomatis masukkan ke Katalog Stok Ready (Publik)</span>'
+      + '          </label>'
       + '        </div>'
       + '        <div class="grid-2" style="gap:10px">'
       + '          <div class="field"><label class="label">Harga Beli / Nilai Deal (Rp)</label><input id="dc-beli" type="number" class="input input-sm tabular" value="' + baseVal + '" /></div>'
-      + '          <div class="field" id="dc-jual-wrap"><label class="label">Harga Lepas / Jual (Rp)</label><input id="dc-jual" type="number" class="input input-sm tabular" value="' + Math.round(baseVal * 1.035) + '" /></div>'
+      + '          <div class="field" id="dc-jual-wrap"><label class="label" id="dc-jual-lbl">Harga Lepas / Jual (Rp)</label><input id="dc-jual" type="number" class="input input-sm tabular" value="' + Math.round(baseVal * 1.035) + '" /></div>'
       + '          <div class="field hidden" id="dc-f1-wrap"><label class="label">Fee Pemilik (1%–2.5%)</label><input id="dc-f1" type="number" step="0.1" class="input input-sm tabular" value="1.5" /></div>'
       + '          <div class="field hidden" id="dc-f2-wrap"><label class="label">Fee Pembeli (1%–2.5%)</label><input id="dc-f2" type="number" step="0.1" class="input input-sm tabular" value="1.5" /></div>'
-      + '          <div class="field"><label class="label">Biaya Operasional (Rp)</label><input id="dc-ops" type="number" class="input input-sm tabular" value="100000" /></div>'
+      + '          <div class="field"><label class="label">Biaya Operasional (Rp)</label><input id="dc-ops" type="number" class="input input-sm tabular" value="0" /></div>'
       + '        </div>'
       + '        <div class="sand-box stack-sm">'
-      + '          <div class="row-between"><span class="text-sm muted">Estimasi Telur Emas (Profit Bersih)</span><strong id="dc-profit" class="h2-title tabular" style="color:var(--success-fg)">Rp0</strong></div>'
+      + '          <div class="row-between"><span id="dc-profit-lbl" class="text-sm muted">Estimasi Telur Emas (Profit Bersih)</span><strong id="dc-profit" class="h2-title tabular" style="color:var(--success-fg)">Rp0</strong></div>'
       + '          <div id="dc-split-chips" class="row-gap"></div>'
       + '        </div>'
       + '      </article>'
       + '      <article class="card-admin stack-md">'
       + '        <h2 class="h3-title">Generator Dokumen PDF &amp; QR Verifikasi</h2>'
       + '        <form id="complete-deal-form" class="stack-sm">'
-      + '          <div class="field"><label class="label">Jenis Dokumen PDF</label><select id="pdf-jenis" class="select select-sm"><option value="Surat Akad Wakalah">Surat Akad Wakalah bil Ujrah</option><option value="Tanda Terima Serah Terima Emas">Tanda Terima Serah Terima Emas Fisik</option></select></div>'
+      + '          <div class="field"><label class="label">Jenis Dokumen PDF</label><select id="pdf-jenis" class="select select-sm"><option value="Tanda Terima Serah Terima Emas">Tanda Terima Serah Terima Emas Fisik</option><option value="Surat Akad Wakalah">Surat Akad Wakalah bil Ujrah</option></select></div>'
       + '          <div class="grid-2" style="gap:10px">'
       + '            <div class="field"><label class="label">Nomor Seri Emas *</label><input id="pdf-seri" class="input input-sm mono" required placeholder="SN-ANT-894201" /></div>'
       + '            <div class="field"><label class="label">Metode Bayar</label><select id="pdf-bayar" class="select select-sm"><option value="Setor_Tunai_ATM">Setor Tunai ATM</option><option value="Transfer_Mutasi_Valid">Transfer Mutasi Valid</option></select></div>'
@@ -616,18 +661,34 @@
       + '  </div>'
       + '</div>';
 
-    let lastCalc = { profit: 0, fee1: 0, fee2: 0, bagi: 0 };
+    let lastCalc = { profit: 0, fee1: 0, fee2: 0, bagi: 0, belumJual: false };
 
     function recalcDeal() {
       const m = AdminState.dealMode;
+      const stokCb = container.querySelector('#dc-belum-jual');
+      const isBelumJual = m === 'beli_putus' && stokCb && stokCb.checked;
+      container.querySelector('#dc-stok-opt').classList.toggle('hidden', m !== 'beli_putus');
+      container.querySelector('#dc-auto-kat-wrap').classList.toggle('hidden', !isBelumJual);
       container.querySelector('#dc-jual-wrap').classList.toggle('hidden', m === 'wakalah');
       container.querySelector('#dc-f1-wrap').classList.toggle('hidden', m !== 'wakalah');
       container.querySelector('#dc-f2-wrap').classList.toggle('hidden', m !== 'wakalah');
+      container.querySelector('#dc-jual-lbl').textContent = isBelumJual ? 'Target Harga Jual Katalog (Rp)' : 'Harga Lepas / Jual (Rp)';
 
       const beli = Number(container.querySelector('#dc-beli').value) || 0;
       const jual = Number(container.querySelector('#dc-jual').value) || 0;
       const ops = Number(container.querySelector('#dc-ops').value) || 0;
       let profit = 0, fee1 = 0, fee2 = 0, bagi = 0;
+
+      if (isBelumJual) {
+        lastCalc = { profit: 0, fee1: 0, fee2: 0, bagi: 0, belumJual: true };
+        container.querySelector('#dc-profit-lbl').textContent = 'Total Modal Keluar (Stok Aktif)';
+        container.querySelector('#dc-profit').textContent = fmt(beli + ops);
+        container.querySelector('#dc-profit').style.color = 'var(--primary)';
+        container.querySelector('#dc-split-chips').innerHTML = ''
+          + '<span class="badge badge-warning">Status: Stok Aktif (Belum Terjual)</span>'
+          + '<span class="text-xs muted">Profit &amp; alokasi 60/25/15 otomatis dihitung saat Anda klik <strong>Edit</strong> di Buku BPJS setelah barang laku.</span>';
+        return;
+      }
 
       if (m === 'wakalah') {
         fee1 = Math.round(beli * ((Number(container.querySelector('#dc-f1').value) || 0) / 100));
@@ -640,8 +701,10 @@
       } else {
         profit = Math.max(0, jual - beli - ops);
       }
-      lastCalc = { profit: profit, fee1: fee1, fee2: fee2, bagi: bagi };
+      lastCalc = { profit: profit, fee1: fee1, fee2: fee2, bagi: bagi, belumJual: false };
+      container.querySelector('#dc-profit-lbl').textContent = 'Estimasi Telur Emas (Profit Bersih)';
       container.querySelector('#dc-profit').textContent = fmt(profit);
+      container.querySelector('#dc-profit').style.color = 'var(--success-fg)';
       container.querySelector('#dc-split-chips').innerHTML = ''
         + '<span class="badge badge-navy tabular">60% BPJS: ' + fmt(profit * 0.6) + '</span>'
         + '<span class="badge badge-gold tabular">25% Tabung: ' + fmt(profit * 0.25) + '</span>'
@@ -649,6 +712,7 @@
     }
     recalcDeal();
 
+    container.querySelector('#dc-belum-jual').addEventListener('change', recalcDeal);
     container.querySelector('#cod-lead-sel').addEventListener('change', function (e) {
       AdminState.codLeadCode = e.target.value;
       renderCodDeal(container);
@@ -696,7 +760,7 @@
       e.preventDefault();
       const btn = container.querySelector('#btn-finish-pdf');
       btn.disabled = true; btn.textContent = 'Mencatat ke Buku BPJS & membuat PDF...';
-      const skemaMap = { beli_putus: 'Beli_Putus', wakalah: 'Wakalah_Fee_2_Sisi', split50: 'Bagi_Hasil_Makelar' };
+      const skemaMap = { beli_putus: lastCalc.belumJual ? 'Beli_Putus_Stok' : 'Beli_Putus', wakalah: 'Wakalah_Fee_2_Sisi', split50: 'Bagi_Hasil_Makelar' };
 
       const res = await w.GVApi.api('completeDealAndPdf', {
         kode_lead_atau_order: activeLead ? activeLead.kode_lead : '',
@@ -705,9 +769,11 @@
         gramasi_total: activeLead ? (Number(activeLead.gramasi) * Number(activeLead.jumlah_keping || 1)) : 25,
         no_seri_emas: container.querySelector('#pdf-seri').value.trim(),
         pihak_penjual: container.querySelector('#pdf-penjual').value.trim(),
-        pihak_pembeli_atau_bandar: container.querySelector('#pdf-pembeli').value.trim(),
+        pihak_pembeli_atau_bandar: lastCalc.belumJual ? 'Stok Pribadi GoldVest' : container.querySelector('#pdf-pembeli').value.trim(),
         harga_beli_atau_nilai_transaksi: Number(container.querySelector('#dc-beli').value) || 0,
-        harga_jual: Number(container.querySelector('#dc-jual').value) || 0,
+        harga_jual: lastCalc.belumJual ? 0 : (Number(container.querySelector('#dc-jual').value) || 0),
+        harga_jual_target: Number(container.querySelector('#dc-jual').value) || 0,
+        masuk_katalog: lastCalc.belumJual && container.querySelector('#dc-auto-kat').checked,
         fee_penjual: lastCalc.fee1, fee_pembeli: lastCalc.fee2, bagi_hasil_rekan: lastCalc.bagi,
         biaya_operasional: Number(container.querySelector('#dc-ops').value) || 0,
         profit_bersih_telur_emas: lastCalc.profit,
@@ -969,16 +1035,60 @@
   }
 
   // ==========================================================================
-  // W-14: BUKU BESAR BPJS, TESTIMONI, PENGATURAN, RAHASIA & MIGRASI DATABASE
+  // W-14A: BUKU BESAR BPJS & PAJAK (DENGAN EDIT & DELETE HISTORI)
   // ==========================================================================
-  function renderLedgerSettings(container) {
+  function openEditLedgerModal(rec) {
+    const esc = w.GVApi.escHtml;
+    w.GVApp.openModal('Edit Transaksi — ' + rec.kode_transaksi, ''
+      + '<form id="edit-ledger-form" class="stack-sm">'
+      + '  <div class="grid-2-always">'
+      + '    <div class="field"><label class="label">Skema Transaksi</label><select id="el-skema" class="select select-sm">'
+      + [['Beli_Putus', 'Beli-Putus (Terjual)'], ['Beli_Putus_Stok', 'Beli-Putus (Stok Aktif)'], ['Wakalah_Fee_2_Sisi', 'Wakalah Fee'], ['Bagi_Hasil_Makelar', 'Bagi Hasil 50:50']].map(function (o) {
+          return '<option value="' + o[0] + '"' + (rec.skema === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('')
+      + '    </select></div>'
+      + '    <div class="field"><label class="label">No. Seri Emas</label><input id="el-seri" class="input input-sm mono" value="' + esc(rec.no_seri_emas || '') + '" /></div>'
+      + '  </div>'
+      + '  <div class="grid-2-always">'
+      + '    <div class="field"><label class="label">Merek</label><input id="el-merek" class="input input-sm" value="' + esc(rec.merek || '') + '" /></div>'
+      + '    <div class="field"><label class="label">Gramasi Total (g)</label><input id="el-gram" type="number" step="0.05" class="input input-sm tabular" value="' + (Number(rec.gramasi_total) || 0) + '" /></div>'
+      + '  </div>'
+      + '  <div class="grid-2-always">'
+      + '    <div class="field"><label class="label">Pihak Penjual</label><input id="el-penjual" class="input input-sm" value="' + esc(rec.pihak_penjual || '') + '" /></div>'
+      + '    <div class="field"><label class="label">Pihak Pembeli / Bandar</label><input id="el-pembeli" class="input input-sm" value="' + esc(rec.pihak_pembeli_atau_bandar || '') + '" /></div>'
+      + '  </div>'
+      + '  <div class="grid-2-always">'
+      + '    <div class="field"><label class="label">Harga Beli / Modal (Rp)</label><input id="el-beli" type="number" class="input input-sm tabular" value="' + (Number(rec.harga_beli_atau_nilai_transaksi) || 0) + '" /></div>'
+      + '    <div class="field"><label class="label">Harga Jual (Rp)</label><input id="el-jual" type="number" class="input input-sm tabular" value="' + (Number(rec.harga_jual) || 0) + '" /></div>'
+      + '  </div>'
+      + '  <div class="field"><label class="label">Biaya Operasional (Rp)</label><input id="el-ops" type="number" class="input input-sm tabular" value="' + (Number(rec.biaya_operasional) || 0) + '" /></div>'
+      + '  <p class="text-xs muted" style="margin:0">Tips: Jika barang sebelumnya <em>Stok Aktif</em> lalu kini laku terjual, cukup isi <strong>Harga Jual</strong> — profit bersih (Telur Emas) &amp; alokasi 60/25/15 otomatis dihitung ulang.</p>'
+      + '  <button type="submit" class="btn btn-gold btn-full">Simpan Perubahan</button>'
+      + '</form>');
+
+    document.getElementById('edit-ledger-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const res = await w.GVApi.api('updateLedgerItem', {
+        kode_transaksi: rec.kode_transaksi,
+        skema: document.getElementById('el-skema').value,
+        no_seri_emas: document.getElementById('el-seri').value.trim(),
+        merek: document.getElementById('el-merek').value.trim(),
+        gramasi_total: Number(document.getElementById('el-gram').value) || 0,
+        pihak_penjual: document.getElementById('el-penjual').value.trim(),
+        pihak_pembeli_atau_bandar: document.getElementById('el-pembeli').value.trim(),
+        harga_beli_atau_nilai_transaksi: Number(document.getElementById('el-beli').value) || 0,
+        harga_jual: Number(document.getElementById('el-jual').value) || 0,
+        biaya_operasional: Number(document.getElementById('el-ops').value) || 0
+      });
+      w.GVApp.toast(res.message || 'Transaksi diperbarui.', res.success ? 'success' : 'error');
+      if (res.success) { w.GVApp.closeModal(); w.GVApp.refreshCurrent(true); }
+    });
+  }
+
+  function renderLedgerAdmin(container) {
     const esc = w.GVApi.escHtml;
     const fmt = w.GVApi.formatRp;
     const ledger = getCached('ledger', []);
-    const testis = getCached('testimonials', []);
-    const setWrap = getCached('settings', { settings: {}, secrets: {}, adminUser: '' });
-    const s = setWrap.settings || {};
-    const sec = setWrap.secrets || {};
 
     let sumPutar = 0, sumGram = 0, sumProf = 0, sumBpjs = 0, sumTab = 0, sumNik = 0;
     ledger.forEach(function (r) {
@@ -990,55 +1100,87 @@
       sumNik += Number(r.alokasi_dinikmati) || 0;
     });
 
+    container.innerHTML = '<div class="stack-md">'
+      + '<div class="row-between"><span class="muted text-sm">Catatan transaksi lengkap untuk kontrol 4C &amp; arsip pelaporan pajak.</span><button id="btn-export-csv" type="button" class="btn btn-navy btn-sm">' + w.icon('download', 15) + '<span>Ekspor CSV / Excel Pajak</span></button></div>'
+      + '<div class="grid-6 tabular">'
+      + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Total Putaran</span><div><strong>' + fmt(sumPutar) + '</strong></div></div>'
+      + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Total Gramasi</span><div><strong>' + sumGram + ' g</strong></div></div>'
+      + '  <div class="card-admin" style="padding:14px;background:var(--accent-soft);border-color:var(--accent)"><span class="text-xs">Telur Emas</span><div><strong>' + fmt(sumProf) + '</strong></div></div>'
+      + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Cadangan 60%</span><div><strong>' + fmt(sumBpjs) + '</strong></div></div>'
+      + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Tabung 25%</span><div><strong>' + fmt(sumTab) + '</strong></div></div>'
+      + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Dinikmati 15%</span><div style="color:var(--success-fg)"><strong>' + fmt(sumNik) + '</strong></div></div>'
+      + '</div>'
+      + '<div class="table-wrap"><table><thead><tr><th>Kode &amp; Tanggal</th><th>Skema &amp; Item</th><th>No. Seri</th><th class="text-right">Beli / Jual</th><th class="text-right">Telur Emas</th><th class="text-right">Dokumen &amp; Aksi</th></tr></thead><tbody class="tabular">'
+      + (ledger.length ? ledger.map(function (r) {
+          const isStok = r.skema === 'Beli_Putus_Stok';
+          return '<tr>'
+            + '<td><strong class="mono text-xs">' + esc(r.kode_transaksi) + '</strong><div class="text-xs muted">' + esc(String(r.tanggal_selesai || '').slice(0, 10)) + '</div></td>'
+            + '<td>' + (isStok ? '<span class="badge badge-warning">Stok Aktif</span> ' : esc(String(r.skema || '').replace(/_/g, ' ')) + ' · ') + '<strong>' + esc(r.merek) + ' ' + esc(r.gramasi_total) + ' g</strong></td>'
+            + '<td class="mono text-xs">' + esc(r.no_seri_emas || '-') + '</td>'
+            + '<td class="text-right text-xs"><div>Beli: ' + fmt(r.harga_beli_atau_nilai_transaksi) + '</div><div class="muted">' + (isStok ? 'Belum terjual' : ('Jual: ' + fmt(r.harga_jual))) + '</div></td>'
+            + '<td class="text-right" style="color:' + (isStok ? 'var(--muted)' : 'var(--success-fg)') + '"><strong>' + (isStok ? 'Stok' : fmt(r.profit_bersih_telur_emas)) + '</strong></td>'
+            + '<td class="text-right"><div class="row-gap" style="justify-content:flex-end">'
+            + (r.doc_pdf_url ? '<a href="' + esc(r.doc_pdf_url) + '" target="_blank" rel="noopener" class="badge badge-navy">PDF</a>' : '')
+            + '<a href="#/lacak?qr=' + encodeURIComponent(r.doc_hash_verifikasi || '') + '" class="badge badge-success">QR →</a>'
+            + '<button type="button" class="btn btn-ghost btn-sm" data-edit-trx="' + esc(r.kode_transaksi) + '" title="Edit Transaksi">' + w.icon('edit', 14) + '</button>'
+            + '<button type="button" class="btn btn-danger btn-sm" data-del-trx="' + esc(r.kode_transaksi) + '" title="Hapus Transaksi">' + w.icon('trash', 14) + '</button>'
+            + '</div></td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-center muted" style="padding:24px">Belum ada transaksi tercatat di Buku BPJS.</td></tr>')
+      + '</tbody></table></div></div>';
+
+    container.querySelector('#btn-export-csv').addEventListener('click', function () {
+      w.GVApi.exportCsv(
+        'GoldVest-Laporan-BPJS-Pajak-' + new Date().toISOString().slice(0, 10) + '.csv',
+        ['Kode Transaksi', 'Tanggal', 'Skema', 'Merek', 'Gramasi', 'No Seri', 'Penjual', 'Pembeli/Bandar', 'Harga Beli', 'Harga Jual', 'Profit Bersih (Telur Emas)', 'Cadangan BPJS', 'Tabung Emas', 'Dinikmati', 'Metode Bayar', 'Kode QR'],
+        ledger.map(function (r) {
+          return [r.kode_transaksi, r.tanggal_selesai, r.skema, r.merek, r.gramasi_total, r.no_seri_emas, r.pihak_penjual, r.pihak_pembeli_atau_bandar, r.harga_beli_atau_nilai_transaksi, r.harga_jual, r.profit_bersih_telur_emas, r.alokasi_cadangan_bpjs, r.alokasi_tabung_emas, r.alokasi_dinikmati, r.metode_bayar, r.doc_hash_verifikasi];
+        })
+      );
+      w.GVApp.toast('File CSV arsip pajak berhasil diunduh.', 'success');
+    });
+
+    container.querySelectorAll('[data-edit-trx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const rec = ledger.find(function (x) { return x.kode_transaksi === btn.getAttribute('data-edit-trx'); });
+        if (rec) openEditLedgerModal(rec);
+      });
+    });
+
+    container.querySelectorAll('[data-del-trx]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        const kode = btn.getAttribute('data-del-trx');
+        if (!confirm('Hapus permanen transaksi ' + kode + ' dari Buku BPJS?')) return;
+        const res = await w.GVApi.api('deleteLedgerItem', { kode_transaksi: kode });
+        w.GVApp.toast(res.message || 'Transaksi dihapus.', res.success ? 'success' : 'error');
+        if (res.success) w.GVApp.refreshCurrent(true);
+      });
+    });
+  }
+
+  // ==========================================================================
+  // W-14B: MENU PENGATURAN TERPISAH (PENGATURAN & KEAMANAN + KELOLA TESTIMONI)
+  // ==========================================================================
+  function renderSettingsAdmin(container) {
+    const esc = w.GVApi.escHtml;
+    const testis = getCached('testimonials', []);
+    const setWrap = getCached('settings', { settings: {}, adminUser: '' });
+    const s = setWrap.settings || {};
+    const cfg = w.GOLDVEST_CONFIG || {};
+    if (!AdminState.settingsTab) AdminState.settingsTab = 'settings';
+    const waVal = normWa0(s.WA_ADMIN || cfg.DEFAULT_WA_ADMIN || '08561254689');
+
     container.innerHTML = ''
       + '<div class="stack-md">'
       + '  <div class="line-tabs">'
-      + '    <button type="button" class="line-tab' + (AdminState.ledgerTab === 'bpjs' ? ' active' : '') + '" data-ltab="bpjs">Buku Besar BPJS &amp; Pajak</button>'
-      + '    <button type="button" class="line-tab' + (AdminState.ledgerTab === 'testi' ? ' active' : '') + '" data-ltab="testi">Kelola Testimoni</button>'
-      + '    <button type="button" class="line-tab' + (AdminState.ledgerTab === 'settings' ? ' active' : '') + '" data-ltab="settings">Pengaturan, Notifikasi &amp; Keamanan</button>'
-      + '    <button type="button" class="line-tab' + (AdminState.ledgerTab === 'migrasi' ? ' active' : '') + '" data-ltab="migrasi">Migrasi Database</button>'
+      + '    <button type="button" class="line-tab' + (AdminState.settingsTab === 'settings' ? ' active' : '') + '" data-stab="settings">Pengaturan, Notifikasi &amp; Keamanan</button>'
+      + '    <button type="button" class="line-tab' + (AdminState.settingsTab === 'testi' ? ' active' : '') + '" data-stab="testi">Kelola Testimoni</button>'
       + '  </div>'
-      + '  <div id="ledger-tab-content"></div>'
+      + '  <div id="settings-tab-content"></div>'
       + '</div>';
 
-    const slot = container.querySelector('#ledger-tab-content');
+    const slot = container.querySelector('#settings-tab-content');
 
-    if (AdminState.ledgerTab === 'bpjs') {
-      slot.innerHTML = '<div class="stack-md">'
-        + '<div class="row-between"><span class="muted text-sm">Catatan transaksi lengkap untuk kontrol 4C &amp; arsip pelaporan pajak.</span><button id="btn-export-csv" type="button" class="btn btn-navy btn-sm">' + w.icon('download', 15) + '<span>Ekspor CSV / Excel Pajak</span></button></div>'
-        + '<div class="grid-6 tabular">'
-        + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Total Putaran</span><div><strong>' + fmt(sumPutar) + '</strong></div></div>'
-        + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Total Gramasi</span><div><strong>' + sumGram + ' g</strong></div></div>'
-        + '  <div class="card-admin" style="padding:14px;background:var(--accent-soft);border-color:var(--accent)"><span class="text-xs">Telur Emas</span><div><strong>' + fmt(sumProf) + '</strong></div></div>'
-        + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Cadangan 60%</span><div><strong>' + fmt(sumBpjs) + '</strong></div></div>'
-        + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Tabung 25%</span><div><strong>' + fmt(sumTab) + '</strong></div></div>'
-        + '  <div class="card-admin" style="padding:14px"><span class="text-xs muted">Dinikmati 15%</span><div style="color:var(--success-fg)"><strong>' + fmt(sumNik) + '</strong></div></div>'
-        + '</div>'
-        + '<div class="table-wrap"><table><thead><tr><th>Kode &amp; Tanggal</th><th>Skema &amp; Item</th><th>No. Seri</th><th class="text-right">Telur Emas</th><th class="text-right">Dokumen</th></tr></thead><tbody class="tabular">'
-        + ledger.map(function (r) {
-            return '<tr>'
-              + '<td><strong class="mono text-xs">' + esc(r.kode_transaksi) + '</strong><div class="text-xs muted">' + esc(String(r.tanggal_selesai || '').slice(0, 10)) + '</div></td>'
-              + '<td>' + esc(String(r.skema || '').replace(/_/g, ' ')) + ' · <strong>' + esc(r.merek) + ' ' + esc(r.gramasi_total) + ' g</strong></td>'
-              + '<td class="mono text-xs">' + esc(r.no_seri_emas || '-') + '</td>'
-              + '<td class="text-right" style="color:var(--success-fg)"><strong>' + fmt(r.profit_bersih_telur_emas) + '</strong></td>'
-              + '<td class="text-right"><div class="row-gap" style="justify-content:flex-end">'
-              + (r.doc_pdf_url ? '<a href="' + esc(r.doc_pdf_url) + '" target="_blank" rel="noopener" class="badge badge-navy">PDF</a>' : '')
-              + '<a href="#/lacak?qr=' + encodeURIComponent(r.doc_hash_verifikasi || '') + '" class="badge badge-success">QR →</a>'
-              + '</div></td></tr>';
-          }).join('')
-        + '</tbody></table></div></div>';
-
-      slot.querySelector('#btn-export-csv').addEventListener('click', function () {
-        w.GVApi.exportCsv(
-          'GoldVest-Laporan-BPJS-Pajak-' + new Date().toISOString().slice(0, 10) + '.csv',
-          ['Kode Transaksi', 'Tanggal', 'Skema', 'Merek', 'Gramasi', 'No Seri', 'Penjual', 'Pembeli/Bandar', 'Nilai Transaksi', 'Profit Bersih (Telur Emas)', 'Cadangan BPJS', 'Tabung Emas', 'Dinikmati', 'Metode Bayar', 'Kode QR'],
-          ledger.map(function (r) {
-            return [r.kode_transaksi, r.tanggal_selesai, r.skema, r.merek, r.gramasi_total, r.no_seri_emas, r.pihak_penjual, r.pihak_pembeli_atau_bandar, r.harga_beli_atau_nilai_transaksi, r.profit_bersih_telur_emas, r.alokasi_cadangan_bpjs, r.alokasi_tabung_emas, r.alokasi_dinikmati, r.metode_bayar, r.doc_hash_verifikasi];
-          })
-        );
-        w.GVApp.toast('File CSV arsip pajak berhasil diunduh.', 'success');
-      });
-    } else if (AdminState.ledgerTab === 'testi') {
+    if (AdminState.settingsTab === 'testi') {
       slot.innerHTML = '<div class="stack-md">'
         + '<div class="row-between"><span class="muted text-sm">Kurasi testimoni klien terverifikasi (nama inisial demi privasi).</span><button id="btn-add-testi" type="button" class="btn btn-gold btn-sm">+ Tambah Testimoni</button></div>'
         + '<div class="table-wrap"><table><thead><tr><th>Klien &amp; Area</th><th>Transaksi</th><th>Kutipan</th><th class="text-center">Publik</th></tr></thead><tbody>'
@@ -1051,7 +1193,7 @@
       slot.querySelector('#btn-add-testi').addEventListener('click', function () {
         w.GVApp.openModal('Tambah Testimoni Klien', ''
           + '<form id="add-testi-form" class="stack-sm">'
-          + '  <div class="grid-2" style="gap:10px"><div class="field"><label class="label">Nama Inisial</label><input id="ts-nama" class="input input-sm" required placeholder="Bpk. A · Bekasi" /></div><div class="field"><label class="label">Area</label><input id="ts-area" class="input input-sm" value="Kota Bekasi" /></div></div>'
+          + '  <div class="grid-2" style="gap:10px"><div class="field"><label class="label">Nama Inisial</label><input id="ts-nama" class="input input-sm" required placeholder="Bpk. A · Jakarta" /></div><div class="field"><label class="label">Area</label><input id="ts-area" class="input input-sm" value="Jakarta Selatan" /></div></div>'
           + '  <div class="grid-2" style="gap:10px"><div class="field"><label class="label">Jenis</label><select id="ts-jenis" class="select select-sm"><option>Buyback</option><option>Pembelian</option><option>Akad Wakalah</option></select></div><div class="field"><label class="label">Gramasi Ringkas</label><input id="ts-gram" class="input input-sm" value="25 g" /></div></div>'
           + '  <div class="field"><label class="label">Kutipan Testimoni *</label><textarea id="ts-kutip" class="textarea" required></textarea></div>'
           + '  <button type="submit" class="btn btn-gold btn-full">Simpan Testimoni</button>'
@@ -1081,90 +1223,60 @@
           await w.GVApi.api('saveTestimonial', item);
         });
       });
-    } else if (AdminState.ledgerTab === 'settings') {
+    } else {
       slot.innerHTML = '<div class="grid-2">'
-        // Settings umum & saklar notifikasi
+        // Profil Bisnis, Rasio 4C & Notifikasi Email
         + '<form id="set-general-form" class="card-admin stack-sm">'
-        + '  <h2 class="h3-title">Profil Bisnis, Rasio 4C &amp; Saklar Notifikasi</h2>'
-        + '  <div class="grid-2" style="gap:10px"><div class="field"><label class="label">Nomor WA Admin</label><input id="sg-wa" class="input input-sm tabular" value="' + esc(s.WA_ADMIN || '') + '" /></div><div class="field"><label class="label">Email Notifikasi Admin</label><input id="sg-email" type="email" class="input input-sm" value="' + esc(s.EMAIL_ADMIN || '') + '" /></div></div>'
-        + '  <div class="field"><label class="label">Domain Publik (untuk QR Verifikasi)</label><input id="sg-url" class="input input-sm" value="' + esc(s.APP_URL || 'https://goldvest.id') + '" /></div>'
+        + '  <h2 class="h3-title">Profil Bisnis, Rasio 4C &amp; Notifikasi</h2>'
+        + '  <div class="grid-2" style="gap:10px">'
+        + '    <div class="field"><label class="label">Nomor WA Admin (awalan 0)</label><input id="sg-wa" type="tel" class="input input-sm tabular" value="' + esc(waVal) + '" placeholder="08561254689" /></div>'
+        + '    <div class="field"><label class="label">Email Notifikasi Admin</label><input id="sg-email" type="email" class="input input-sm" value="' + esc(s.EMAIL_ADMIN || '') + '" /></div>'
+        + '  </div>'
+        + '  <div class="grid-2" style="gap:10px">'
+        + '    <div class="field"><label class="label">Domain Publik (QR Verifikasi)</label><input id="sg-url" class="input input-sm" value="' + esc(s.APP_URL || cfg.DOMAIN || 'https://goldvest.web.id') + '" /></div>'
+        + '    <div class="field"><label class="label">Area Layanan COD</label><input id="sg-area" class="input input-sm" value="' + esc(s.AREA_LAYANAN || 'Jakarta & Sekitarnya') + '" /></div>'
+        + '  </div>'
         + '  <div class="grid-3" style="gap:10px">'
         + '    <div class="field"><label class="label">BPJS (%)</label><input id="sg-p1" type="number" class="input input-sm tabular" value="' + esc(s.ALOKASI_BPJS_PCT || '60') + '" /></div>'
         + '    <div class="field"><label class="label">Tabung (%)</label><input id="sg-p2" type="number" class="input input-sm tabular" value="' + esc(s.ALOKASI_TABUNG_PCT || '25') + '" /></div>'
         + '    <div class="field"><label class="label">Nikmat (%)</label><input id="sg-p3" type="number" class="input input-sm tabular" value="' + esc(s.ALOKASI_NIKMAT_PCT || '15') + '" /></div>'
         + '  </div>'
-        + '  <div class="grid-3" style="gap:10px">'
-        + '    <div class="field"><label class="label">Notif WA Fonnte</label><select id="sg-nwa" class="select select-sm"><option value="YA"' + (s.NOTIF_WA_AKTIF === 'YA' ? ' selected' : '') + '>AKTIF</option><option value="TIDAK"' + (s.NOTIF_WA_AKTIF !== 'YA' ? ' selected' : '') + '>NONAKTIF</option></select></div>'
-        + '    <div class="field"><label class="label">Push Telegram HP</label><select id="sg-ntg" class="select select-sm"><option value="YA"' + (s.NOTIF_TELEGRAM_AKTIF === 'YA' ? ' selected' : '') + '>AKTIF</option><option value="TIDAK"' + (s.NOTIF_TELEGRAM_AKTIF !== 'YA' ? ' selected' : '') + '>NONAKTIF</option></select></div>'
-        + '    <div class="field"><label class="label">Notif Email</label><select id="sg-nem" class="select select-sm"><option value="YA"' + (s.NOTIF_EMAIL_AKTIF !== 'TIDAK' ? ' selected' : '') + '>AKTIF</option><option value="TIDAK"' + (s.NOTIF_EMAIL_AKTIF === 'TIDAK' ? ' selected' : '') + '>NONAKTIF</option></select></div>'
-        + '  </div>'
-        + '  <div class="row-gap"><button type="submit" class="btn btn-navy btn-sm">Simpan Pengaturan</button><button id="btn-test-notif" type="button" class="btn btn-outline btn-sm">Tes Kirim Notifikasi</button></div>'
+        + '  <div class="field"><label class="label">Notifikasi Email Otomatis</label><select id="sg-nem" class="select select-sm"><option value="YA"' + (s.NOTIF_EMAIL_AKTIF !== 'TIDAK' ? ' selected' : '') + '>AKTIF</option><option value="TIDAK"' + (s.NOTIF_EMAIL_AKTIF === 'TIDAK' ? ' selected' : '') + '>NONAKTIF</option></select></div>'
+        + '  <div class="row-gap"><button type="submit" class="btn btn-navy btn-sm">Simpan Pengaturan</button><button id="btn-test-notif" type="button" class="btn btn-outline btn-sm">Tes Kirim Email</button></div>'
         + '</form>'
-        // Rahasia Script Properties & Rotasi Sandi
-        + '<div class="stack-md">'
-        + '  <div class="card-admin stack-sm">'
-        + '    <h2 class="h3-title">Brankas Token API (Script Properties)</h2>'
-        + '    <p class="text-xs muted" style="margin:0">Disimpan aman hanya di server Google Apps Script (tidak pernah di Sheets/kode frontend). Kosongkan jika tidak mengubah.</p>'
-        + ['FONNTE_TOKEN', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].map(function (k) {
-            const info = sec[k] || { ada: false, samar: '' };
-            return '<div class="row-gap">'
-              + '<input type="password" autocomplete="off" class="input input-sm" style="flex:1" data-sec-in="' + k + '" placeholder="' + k + (info.ada ? ' (Tersimpan: ' + esc(info.samar) + ')' : ' (Belum diisi)') + '" />'
-              + '<button type="button" class="btn btn-navy btn-sm" data-sec-save="' + k + '">Simpan</button>'
-              + (info.ada ? '<button type="button" class="btn btn-danger btn-sm" data-sec-del="' + k + '">Hapus</button>' : '')
-              + '</div>';
-          }).join('')
-        + '  </div>'
-        + '  <form id="change-pass-form" class="card-admin stack-sm">'
-        + '    <h2 class="h3-title">Rotasi Sandi Admin</h2>'
-        + '    <div class="field"><label class="label">Sandi Saat Ini</label><input id="cp-old" type="password" autocomplete="current-password" class="input input-sm" required /></div>'
-        + '    <div class="field"><label class="label">Sandi Baru (min. 10 karakter huruf+angka)</label><input id="cp-new" type="password" autocomplete="new-password" class="input input-sm" required /></div>'
-        + '    <button type="submit" class="btn btn-outline btn-sm">Perbarui Sandi &amp; Cabut Sesi Lama</button>'
-        + '  </form>'
-        + '</div></div>';
+        // Rotasi Sandi Admin
+        + '<form id="change-pass-form" class="card-admin stack-sm">'
+        + '  <h2 class="h3-title">Keamanan &amp; Rotasi Sandi Admin</h2>'
+        + '  <p class="text-xs muted" style="margin:0">Gunakan minimal 10 karakter kombinasi huruf dan angka. Mengubah sandi otomatis mencabut sesi login lama di perangkat lain.</p>'
+        + '  <div class="field"><label class="label">Sandi Saat Ini</label><input id="cp-old" type="password" autocomplete="current-password" class="input input-sm" required /></div>'
+        + '  <div class="field"><label class="label">Sandi Baru (min. 10 karakter)</label><input id="cp-new" type="password" autocomplete="new-password" class="input input-sm" required /></div>'
+        + '  <button type="submit" class="btn btn-outline btn-sm">Perbarui Sandi &amp; Cabut Sesi Lama</button>'
+        + '</form>'
+        + '</div>';
 
       slot.querySelector('#set-general-form').addEventListener('submit', async function (e) {
         e.preventDefault();
+        const waFixed = normWa0(slot.querySelector('#sg-wa').value.trim());
+        slot.querySelector('#sg-wa').value = waFixed;
         const res = await w.GVApi.api('saveSettings', {
-          WA_ADMIN: slot.querySelector('#sg-wa').value.trim(),
+          WA_ADMIN: waFixed,
           EMAIL_ADMIN: slot.querySelector('#sg-email').value.trim(),
           APP_URL: slot.querySelector('#sg-url').value.trim(),
+          AREA_LAYANAN: slot.querySelector('#sg-area').value.trim(),
           ALOKASI_BPJS_PCT: slot.querySelector('#sg-p1').value,
           ALOKASI_TABUNG_PCT: slot.querySelector('#sg-p2').value,
           ALOKASI_NIKMAT_PCT: slot.querySelector('#sg-p3').value,
-          NOTIF_WA_AKTIF: slot.querySelector('#sg-nwa').value,
-          NOTIF_TELEGRAM_AKTIF: slot.querySelector('#sg-ntg').value,
+          NOTIF_WA_AKTIF: 'TIDAK',
+          NOTIF_TELEGRAM_AKTIF: 'TIDAK',
           NOTIF_EMAIL_AKTIF: slot.querySelector('#sg-nem').value
         });
-        w.GVApp.toast(res.success ? 'Pengaturan tersimpan.' : res.message, res.success ? 'success' : 'error');
+        w.GVApp.toast(res.success ? 'Pengaturan tersimpan (WA: ' + waFixed + ').' : res.message, res.success ? 'success' : 'error');
         if (res.success) w.GVApp.refreshCurrent(true);
       });
 
       slot.querySelector('#btn-test-notif').addEventListener('click', async function () {
         const res = await w.GVApi.api('testNotif', {});
         w.GVApp.toast(res.message || 'Uji notifikasi diproses.', res.success ? 'success' : 'error');
-      });
-
-      slot.querySelectorAll('[data-sec-save]').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          const k = btn.getAttribute('data-sec-save');
-          const inp = slot.querySelector('[data-sec-in="' + k + '"]');
-          const val = inp.value.trim();
-          if (!val) { w.GVApp.toast('Masukkan nilai token terlebih dahulu.', 'warning'); return; }
-          const res = await w.GVApi.api('rahasia.simpan', { kunci: k, nilai: val });
-          inp.value = '';
-          w.GVApp.toast(res.message, res.success ? 'success' : 'error');
-          if (res.success) w.GVApp.refreshCurrent(true);
-        });
-      });
-
-      slot.querySelectorAll('[data-sec-del]').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          const k = btn.getAttribute('data-sec-del');
-          if (!confirm('Hapus ' + k + ' dari Script Properties?')) return;
-          const res = await w.GVApi.api('rahasia.simpan', { kunci: k, nilai: '__HAPUS__' });
-          w.GVApp.toast(res.message, res.success ? 'success' : 'error');
-          if (res.success) w.GVApp.refreshCurrent(true);
-        });
       });
 
       slot.querySelector('#change-pass-form').addEventListener('submit', async function (e) {
@@ -1179,61 +1291,12 @@
           slot.querySelector('#change-pass-form').reset();
         }
       });
-    } else if (AdminState.ledgerTab === 'migrasi') {
-      const sheets = ['Direktori_Jaringan', 'Katalog_Stok', 'Peluang_Buyback', 'Order_Pembeli', 'Transaksi_BPJS', 'Testimoni_Galeri'];
-      slot.innerHTML = '<article class="card-admin stack-md">'
-        + '<div><h2 class="h3-title">Migrasi &amp; Sinkronisasi Database (Dry-Run &amp; Delta Sync)</h2>'
-        + '<p class="muted text-sm" style="margin:4px 0 0">Spreadsheet sumber <strong>hanya dibaca</strong>, tidak pernah diubah. Aman dijalankan berulang (idempoten, tanpa duplikasi, normalisasi WA 08...).</p></div>'
-        + '<div class="field"><label class="label" for="mig-src">URL atau ID Spreadsheet Sumber (Milik Akun Google yang Sama)</label><input id="mig-src" class="input" placeholder="https://docs.google.com/spreadsheets/d/XXXX/edit atau ID saja" /></div>'
-        + '<div class="pills-wrap">'
-        + sheets.map(function (sh) { return '<label class="chk-row" style="padding:6px 10px"><input type="checkbox" class="mig-sh" value="' + sh + '" checked /><span>' + sh + '</span></label>'; }).join('')
-        + '</div>'
-        + '<label class="row-gap text-sm"><input id="mig-over" type="checkbox" /> <span>Timpa field yang sudah ada di target (default OFF agar keputusan di app baru tetap aman)</span></label>'
-        + '<div class="row-gap">'
-        + '  <button id="btn-mig-dry" type="button" class="btn btn-outline">Pindai (Dry-Run)</button>'
-        + '  <button id="btn-mig-run" type="button" class="btn btn-gold">Jalankan Import (Delta Sync)</button>'
-        + '</div>'
-        + '<div id="mig-report"></div>'
-        + '</article>';
-
-      async function execImport(dryRun) {
-        const src = slot.querySelector('#mig-src').value.trim();
-        if (!src && !w.GVApi.isDemoMode()) { w.GVApp.toast('Tempel URL atau ID spreadsheet sumber terlebih dahulu.', 'warning'); return; }
-        if (!dryRun && !confirm('Jalankan import data ke database GoldVest sekarang? (Idempoten & aman diulang)')) return;
-        const picked = Array.from(slot.querySelectorAll('.mig-sh:checked')).map(function (el) { return el.value; });
-        const repBox = slot.querySelector('#mig-report');
-        repBox.innerHTML = '<div class="skel" style="height:90px"></div>';
-        const res = await w.GVApi.api('importData', {
-          source: src || 'DEMO',
-          sheets: picked,
-          dryRun: dryRun,
-          overwrite: slot.querySelector('#mig-over').checked
-        });
-        if (!res.success) {
-          repBox.innerHTML = '<div class="badge badge-error">' + esc(res.message) + '</div>';
-          return;
-        }
-        const rep = res.data.report || {};
-        repBox.innerHTML = '<div class="stack-sm">'
-          + '<div class="badge ' + (dryRun ? 'badge-info' : 'badge-success') + '">' + esc(res.message) + ' — Sumber: ' + esc(res.data.source.name) + '</div>'
-          + '<div class="table-wrap" style="box-shadow:none"><table><thead><tr><th>Sheet</th><th class="text-right">Di Sumber</th><th class="text-right">Ditambah</th><th class="text-right">Diperbarui</th><th class="text-right">Dilewati</th></tr></thead><tbody class="tabular">'
-          + Object.keys(rep).map(function (k) {
-              const r = rep[k];
-              return '<tr><td><strong>' + esc(k) + '</strong></td><td class="text-right">' + r.source + '</td><td class="text-right" style="color:var(--success-fg)"><strong>+' + r.inserted + '</strong></td><td class="text-right">' + r.updated + '</td><td class="text-right muted">' + r.skipped + '</td></tr>';
-            }).join('')
-          + '</tbody></table></div>'
-          + ((res.data.warnings && res.data.warnings.length) ? '<div class="gold-callout text-xs"><strong>Catatan:</strong> ' + res.data.warnings.map(esc).join(' · ') + '</div>' : '')
-          + '</div>';
-      }
-
-      slot.querySelector('#btn-mig-dry').addEventListener('click', function () { execImport(true); });
-      slot.querySelector('#btn-mig-run').addEventListener('click', function () { execImport(false); });
     }
 
-    container.querySelectorAll('[data-ltab]').forEach(function (b) {
+    container.querySelectorAll('[data-stab]').forEach(function (b) {
       b.addEventListener('click', function () {
-        AdminState.ledgerTab = b.getAttribute('data-ltab');
-        renderLedgerSettings(container);
+        AdminState.settingsTab = b.getAttribute('data-stab');
+        renderSettingsAdmin(container);
       });
     });
   }
@@ -1246,6 +1309,7 @@
     renderCodDeal: renderCodDeal,
     renderCatalogAdmin: renderCatalogAdmin,
     renderPartners: renderPartners,
-    renderLedgerSettings: renderLedgerSettings
+    renderLedgerAdmin: renderLedgerAdmin,
+    renderSettingsAdmin: renderSettingsAdmin
   };
 })(window);

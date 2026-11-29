@@ -25,7 +25,8 @@
     { path: 'admin/cod', label: 'COD & Akad PDF', ico: 'clipboard-check', action: 'adminLeads', key: 'leads' },
     { path: 'admin/katalog', label: 'Katalog & Order', ico: 'package', action: 'adminCatalog', key: 'catalog', badgeKey: 'orderBaruCount' },
     { path: 'admin/mitra', label: 'Direktori Bandar', ico: 'store', action: 'adminPartners', key: 'partners' },
-    { path: 'admin/buku', label: 'Buku BPJS & Set', ico: 'book-open', action: 'adminLedger', key: 'ledger' }
+    { path: 'admin/buku', label: 'Buku BPJS', ico: 'book-open', action: 'adminLedger', key: 'ledger' },
+    { path: 'admin/pengaturan', label: 'Pengaturan', ico: 'settings', action: 'adminSettings', key: 'settings' }
   ];
 
   // ---------- Toast & Modal ----------
@@ -357,10 +358,12 @@
       } else if (menu.path === 'admin/mitra') {
         w.GVApi.swr('adm:partners', 'adminPartners', payload, function (d) { w.GVAdmin.renderPartners(main, d); }, swrOpt);
       } else if (menu.path === 'admin/buku') {
-        w.GVAdmin.renderLedgerSettings(main);
-        w.GVApi.swr('adm:ledger', 'adminLedger', payload, function () { w.GVAdmin.renderLedgerSettings(main); }, swrOpt);
-        w.GVApi.swr('adm:testimonials', 'adminTestimonials', payload, function () {}, swrOpt);
-        w.GVApi.swr('adm:settings', 'adminSettings', payload, function () {}, swrOpt);
+        w.GVAdmin.renderLedgerAdmin(main);
+        w.GVApi.swr('adm:ledger', 'adminLedger', payload, function () { w.GVAdmin.renderLedgerAdmin(main); }, swrOpt);
+      } else if (menu.path === 'admin/pengaturan') {
+        w.GVAdmin.renderSettingsAdmin(main);
+        w.GVApi.swr('adm:settings', 'adminSettings', payload, function () { w.GVAdmin.renderSettingsAdmin(main); }, swrOpt);
+        w.GVApi.swr('adm:testimonials', 'adminTestimonials', payload, function () { w.GVAdmin.renderSettingsAdmin(main); }, swrOpt);
       }
       prefetchAdminMenus();
       return;

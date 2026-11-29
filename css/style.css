@@ -169,6 +169,8 @@ button { cursor: pointer; }
 .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .grid-split-62 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start; }
 .grid-split-52 { display: grid; grid-template-columns: 1.08fr 1fr; gap: 20px; align-items: start; }
+.grid-prices-poster { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+.price-tbl-input { width: 96px; padding: 6px 8px; }
 
 /* Compact Weight Grid & Clean Mobile Price List */
 .weight-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
@@ -486,7 +488,7 @@ tbody tr:hover { background: var(--surface-subtle); }
 .admin-nav-left { display: inline-flex; align-items: center; gap: 10px; }
 .admin-sb-foot { padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
 
-.admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-x: hidden; }
 .admin-topbar {
   position: sticky; top: 0; z-index: 30;
   height: 64px; background: var(--surface); border-bottom: 1px solid var(--outline-admin);
@@ -502,12 +504,12 @@ tbody tr:hover { background: var(--surface-subtle); }
 .prog-track { width: 100%; height: 9px; border-radius: var(--r-pill); background: var(--neutral-bg); overflow: hidden; }
 .prog-fill { height: 100%; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--accent), var(--primary)); }
 
-/* Kanban Pipeline */
-.kanban-wrap { display: grid; grid-template-columns: repeat(5, minmax(185px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+/* Kanban Pipeline (1 Layar Penuh di Desktop, Tanpa Scroll Samping) */
+.kanban-wrap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-bottom: 8px; }
 .kanban-col {
   background: rgba(244, 239, 226, 0.78); border-radius: var(--r-panel);
-  padding: 12px; border-top: 4px solid var(--neutral-fg); min-height: 360px;
-  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px; border-top: 4px solid var(--neutral-fg); min-height: 420px;
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
 }
 .kanban-col.st-nego { border-top-color: var(--warning-fg); }
 .kanban-col.st-terkunci { border-top-color: var(--accent); }
@@ -515,7 +517,7 @@ tbody tr:hover { background: var(--surface-subtle); }
 .kanban-col.st-selesai { border-top-color: var(--success-fg); }
 .kanban-card {
   background: var(--surface); border: 1.5px solid var(--outline); border-radius: var(--r-md);
-  padding: 12px; cursor: pointer; transition: all 140ms ease;
+  padding: 10px; cursor: pointer; transition: all 140ms ease; word-break: break-word;
 }
 .kanban-card:hover { border-color: var(--accent); }
 .kanban-card.selected { border: 2px solid var(--primary); box-shadow: var(--shadow-hover); }
@@ -541,10 +543,10 @@ tbody tr:hover { background: var(--surface-subtle); }
 /* Poster Canvas Preview */
 .poster-canvas-box {
   background: var(--primary-dark); border-radius: var(--r-panel);
-  padding: 12px; border: 2px solid rgba(207, 168, 74, 0.5);
-  display: flex; justify-content: center;
+  padding: 14px; border: 2px solid rgba(207, 168, 74, 0.5);
+  display: flex; justify-content: center; align-items: center;
 }
-.poster-canvas-box canvas { max-width: 100%; height: auto; border-radius: 8px; max-height: 440px; }
+.poster-canvas-box canvas { width: 100%; height: auto; border-radius: 8px; max-height: 520px; object-fit: contain; cursor: zoom-in; }
 
 /* Charts */
 .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 180px; padding-top: 16px; border-bottom: 1px solid var(--outline-admin); }
@@ -597,8 +599,12 @@ details.faq-item p { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid 
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
 /* Responsive Breakpoints */
+@media (max-width: 1180px) {
+  .grid-prices-poster { grid-template-columns: 1fr; }
+}
 @media (max-width: 1024px) {
   .grid-2, .grid-split-62, .grid-split-52 { grid-template-columns: 1fr; }
+  .kanban-wrap { grid-template-columns: repeat(5, minmax(195px, 1fr)); overflow-x: auto; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .admin-sidebar {

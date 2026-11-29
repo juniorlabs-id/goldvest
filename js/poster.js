@@ -38,7 +38,10 @@
     const brandName = (opts.brandName || cfg.BRAND_NAME || 'GOLDVEST').toUpperCase();
     const selectedBrand = opts.merek || 'Antam';
     const lastSync = opts.lastSync || new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-    const waAdmin = opts.waAdmin || cfg.DEFAULT_WA_ADMIN || '08561254689';
+    let waRaw = String(opts.waAdmin || cfg.DEFAULT_WA_ADMIN || '08561254689').replace(/[^\d]/g, '');
+    if (waRaw.indexOf('62') === 0) waRaw = '0' + waRaw.slice(2);
+    else if (waRaw && waRaw.charAt(0) !== '0') waRaw = '0' + waRaw;
+    const waAdmin = waRaw || '08561254689';
     const area = opts.area || cfg.AREA_LAYANAN || 'Jakarta & Sekitarnya';
     const domainClean = String(opts.domain || cfg.DOMAIN || 'goldvest.web.id').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 
