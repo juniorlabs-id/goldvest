@@ -16,9 +16,11 @@
   ];
 
   // State kalkulator yang persisten saat pindah halaman
+  const OTHER_BRAND_KEY = '__LAINNYA__';
   const CalcState = {
     merek: 'Antam',
-    gramasi: 100,
+    merekLainnya: '',
+    gramasi: 10,
     keping: 1,
     kelengkapan: { 'Sertifikat': true, 'Kemasan Utuh': true, 'Nota Pembelian': false },
     fotoEmasB64: '',
@@ -67,6 +69,17 @@
   // ==========================================================================
   // W-01 & W-02: HOME — KALKULATOR 10 DETIK + FORM KUNCI HARGA (MINIMALIS)
   // ==========================================================================
+  function getQuickWeightsForBrand(prices, merek) {
+    const avail = (prices || []).filter(function (p) { return p.merek === merek; })
+      .map(function (p) { return Number(p.gramasi); })
+      .filter(function (g) { return g > 0; })
+      .sort(function (a, b) { return a - b; });
+    const preferred = [1, 5, 10, 25, 50, 100];
+    if (!avail.length) return preferred;
+    const picked = preferred.filter(function (g) { return avail.indexOf(g) > -1; });
+    return picked.length >= 4 ? picked : avail.slice(0, 6);
+  }
+
   function renderHome(container, data) {
     const esc = w.GVApi.escHtml;
     const fmt = w.GVApi.formatRp;
@@ -74,11 +87,13 @@
     const cfg = w.GOLDVEST_CONFIG || {};
     const areaLabel = (d.settings && d.settings.AREA_LAYANAN) || cfg.AREA_LAYANAN || 'Jakarta & Sekitarnya';
     const syncClean = cleanSyncLabel(d.settings && d.settings.PRICE_LAST_SYNC);
-    const row = findPriceRow(d.prices, CalcState.merek, CalcState.gramasi);
-    const totalGv = (row.buybackGv || row.harga_buyback_gv || 0) * CalcState.keping;
-    const totalResmi = (row.buybackResmi || row.harga_buyback_resmi || 0) * CalcState.keping;
+    const activeBrands = (d.brands && d.brands.length) ? d.brands : w.GVApi.BRANDS;
+    const isOther = CalcState.merek === OTHER_BRAND_KEY;
+    const row = isOther ? null : findPriceRow(d.prices, CalcState.merek, CalcState.gramasi);
+    const totalGv = row ? ((row.buybackGv || row.harga_buyback_gv || 0) * CalcState.keping) : 0;
+    const totalResmi = row ? ((row.buybackResmi || row.harga_buyback_resmi || 0) * CalcState.keping) : 0;
     const diff = Math.max(0, totalGv - totalResmi);
-    const quickWeights = [1, 5, 10, 25, 50, 100];
+    const quickWeights = isOther ? [1, 5, 10, 25, 50, 100] : getQuickWeightsForBrand(d.prices, CalcState.merek);
 
     container.innerHTML = ''
       + '<section class="hero">'
@@ -95,31 +110,42 @@
       + '      <div class="field">'
       + '        <label class="label" for="calc-brand">Jenis Emas</label>'
       + '        <select id="calc-brand" class="select">'
-      + d.brands.map(function (b) {
-          return '<option value="' + esc(b) + '"' + (b === CalcState.merek ? ' selected' : '') + '>' + esc(b) + ' Batangan</option>';
+      + activeBrands.map(function (b) {
+          return '<option value="' + esc(b) + '"' + (b === CalcState.merek ? ' selected' : '') + '>' + esc(b) + '</option>';
         }).join('')
+      + '          <option value="' + OTHER_BRAND_KEY + '"' + (isOther ? ' selected' : '') + '>Lainnya (BSI, King Halim, dll. — Tanya Harga)</option>'
       + '        </select>'
+      + '      </div>'
+      + '      <div id="calc-other-wrap" class="field' + (isOther ? '' : ' hidden') + '">'
+      + '        <label class="label" for="calc-other-name">Sebutkan Merek Emas Anda</label>'
+      + '        <input id="calc-other-name" type="text" class="input" value="' + esc(CalcState.merekLainnya) + '" placeholder="Contoh: BSI, King Halim, MiniGold, dll." />'
       + '      </div>'
       + '      <div class="weight-grid" id="calc-pills">'
       + quickWeights.map(function (g) {
           return '<button type="button" class="pill tabular' + (Number(CalcState.gramasi) === g ? ' active' : '') + '" data-weight="' + g + '">' + g + ' g</button>';
         }).join('')
       + '      </div>'
-      + '      <div class="sand-box">'
-      + '        <div class="row-between">'
-      + '          <span class="label">Estimasi Buyback</span>'
-      + '          <span id="calc-summary-tag" class="text-xs muted tabular">' + esc(CalcState.merek) + ' · ' + esc(CalcState.gramasi) + ' g × ' + esc(CalcState.keping) + '</span>'
-      + '        </div>'
-      + '        <p id="calc-est-value" class="est-number tabular">≈ ' + fmt(totalGv) + '</p>'
-      + '        <div class="row-gap">'
-      + '          <span id="calc-bonus-pill" class="badge badge-success tabular">+' + fmt(diff) + ' di atas resmi</span>'
-      + '          <span id="calc-official-ref" class="text-xs muted tabular">Update ' + esc(syncClean) + '</span>'
-      + '        </div>'
+      + '      <div class="sand-box" id="calc-result-box">'
+      + (isOther
+          ? '<div class="stack-sm">'
+            + '  <span class="badge badge-gold-soft" style="width:fit-content">Tanya Harga Merek Lainnya</span>'
+            + '  <p style="margin:0;font-weight:700;color:var(--primary);font-size:15px">Harga dihitung langsung oleh tim GoldVest</p>'
+            + '  <p class="text-xs muted" style="margin:0">Isi merek, gramasi, dan kirim lewat form di sebelah/bawah — kami infokan penawaran buyback terbaik via WhatsApp.</p>'
+            + '</div>'
+          : '<div class="row-between">'
+            + '  <span class="label">Estimasi Buyback</span>'
+            + '  <span id="calc-summary-tag" class="text-xs muted tabular">' + esc(CalcState.merek) + ' · ' + esc(CalcState.gramasi) + ' g × ' + esc(CalcState.keping) + '</span>'
+            + '</div>'
+            + '<p id="calc-est-value" class="est-number tabular">≈ ' + fmt(totalGv) + '</p>'
+            + '<div class="row-gap">'
+            + '  <span id="calc-bonus-pill" class="badge badge-success tabular">+' + fmt(diff) + ' di atas resmi</span>'
+            + '  <span id="calc-official-ref" class="text-xs muted tabular">Update ' + esc(syncClean) + '</span>'
+            + '</div>')
       + '      </div>'
       + '      <div class="grid-2-always">'
       + '        <div class="field">'
       + '          <label class="label" for="calc-weight">Gramasi Lain (g)</label>'
-      + '          <input id="calc-weight" type="number" step="0.5" min="0.5" value="' + esc(CalcState.gramasi) + '" class="input input-sm tabular" />'
+      + '          <input id="calc-weight" type="number" step="0.05" min="0.05" value="' + esc(CalcState.gramasi) + '" class="input input-sm tabular" />'
       + '        </div>'
       + '        <div class="field">'
       + '          <label class="label" for="calc-pieces">Jumlah Keping</label>'
@@ -129,7 +155,7 @@
       + '    </article>'
       // CARD 2: FORM JUAL & KUNCI HARGA (RINGKAS)
       + '    <article class="card stack-md">'
-      + '      <h2 class="h2-title">Ajukan Kunci Harga</h2>'
+      + '      <h2 class="h2-title">' + (isOther ? 'Tanya Harga via WhatsApp' : 'Ajukan Kunci Harga') + '</h2>'
       + '      <form id="lead-form" class="stack-md" novalidate>'
       + '        <div class="field">'
       + '          <label class="label" for="lead-nama">Nama *</label>'
@@ -169,7 +195,7 @@
       + '          </div>'
       + '        </details>'
       + '        <div id="lead-form-err" class="field-err hidden"></div>'
-      + '        <button id="lead-submit-btn" type="submit" class="btn btn-gold btn-lg btn-full">' + w.icon('message-circle', 19) + '<span>Kirim &amp; chat WhatsApp</span></button>'
+      + '        <button id="lead-submit-btn" type="submit" class="btn btn-gold btn-lg btn-full">' + w.icon('message-circle', 19) + '<span>' + (isOther ? 'Tanya Harga &amp; Chat WhatsApp' : 'Kirim &amp; Chat WhatsApp') + '</span></button>'
       + '      </form>'
       + '    </article>'
       + '  </div>'
@@ -178,6 +204,7 @@
 
     // Bind Calculator Events (0ms instant recalc)
     function updateCalcUI() {
+      if (CalcState.merek === OTHER_BRAND_KEY) return;
       const r = findPriceRow(d.prices, CalcState.merek, CalcState.gramasi);
       const tGv = (r.buybackGv || r.harga_buyback_gv || 0) * CalcState.keping;
       const tRes = (r.buybackResmi || r.harga_buyback_resmi || 0) * CalcState.keping;
@@ -194,8 +221,12 @@
 
     container.querySelector('#calc-brand').addEventListener('change', function (e) {
       CalcState.merek = e.target.value;
-      updateCalcUI();
+      renderHome(container, d);
     });
+    const otherInp = container.querySelector('#calc-other-name');
+    if (otherInp) {
+      otherInp.addEventListener('input', function (e) { CalcState.merekLainnya = e.target.value; });
+    }
     container.querySelector('#calc-pills').addEventListener('click', function (e) {
       const btn = e.target.closest('[data-weight]');
       if (!btn) return;
@@ -207,7 +238,7 @@
       updateCalcUI();
     });
     container.querySelector('#calc-weight').addEventListener('input', function (e) {
-      CalcState.gramasi = Math.max(0.5, Number(e.target.value) || 0.5);
+      CalcState.gramasi = Math.max(0.05, Number(e.target.value) || 0.05);
       container.querySelectorAll('#calc-pills .pill').forEach(function (p) {
         p.classList.toggle('active', Number(p.getAttribute('data-weight')) === CalcState.gramasi);
       });
@@ -258,10 +289,18 @@
       const nama = container.querySelector('#lead-nama').value.trim();
       const wa = container.querySelector('#lead-wa').value.trim();
       const area = container.querySelector('#lead-area').value;
-      const r = findPriceRow(d.prices, CalcState.merek, CalcState.gramasi);
-      const est = (r.buybackGv || r.harga_buyback_gv || 0) * CalcState.keping;
-      const patokan = (r.buybackResmi || r.harga_buyback_resmi || 0) * CalcState.keping;
+      const isOtherLead = CalcState.merek === OTHER_BRAND_KEY;
+      const customBrand = (CalcState.merekLainnya || '').trim();
+      const finalMerek = isOtherLead ? ('Lainnya: ' + (customBrand || 'Belum disebutkan')) : CalcState.merek;
+      const r = isOtherLead ? null : findPriceRow(d.prices, CalcState.merek, CalcState.gramasi);
+      const est = r ? ((r.buybackGv || r.harga_buyback_gv || 0) * CalcState.keping) : 0;
+      const patokan = r ? ((r.buybackResmi || r.harga_buyback_resmi || 0) * CalcState.keping) : 0;
 
+      if (isOtherLead && !customBrand) {
+        errBox.textContent = 'Mohon sebutkan merek emas Anda (contoh: BSI, King Halim, MiniGold).';
+        errBox.classList.remove('hidden');
+        return;
+      }
       if (!nama || wa.replace(/\D/g, '').length < 9) {
         errBox.textContent = 'Mohon isi Nama lengkap dan Nomor WhatsApp yang valid (contoh: 0812xxxxxxxx).';
         errBox.classList.remove('hidden');
@@ -274,7 +313,7 @@
       const kel = Object.keys(CalcState.kelengkapan).filter(function (k) { return CalcState.kelengkapan[k]; });
       const res = await w.GVApi.api('createLead', {
         nama: nama, no_wa: wa, kota_area: area,
-        merek: CalcState.merek, gramasi: CalcState.gramasi, jumlah_keping: CalcState.keping,
+        merek: finalMerek, gramasi: CalcState.gramasi, jumlah_keping: CalcState.keping,
         kelengkapan: kel, estimasi_awal: est, harga_buyback_patokan: patokan,
         foto_emas_b64: CalcState.fotoEmasB64, foto_sertifikat_b64: CalcState.fotoSertifB64
       });
@@ -304,7 +343,7 @@
   }
 
   // ==========================================================================
-  // W-03: TABEL HARGA HARIAN 8 MEREK
+  // W-03: TABEL HARGA HARIAN RESMI (6 MEREK + LAINNYA)
   // ==========================================================================
   let _selectedBrandTab = 'Antam';
 
@@ -312,75 +351,107 @@
     const esc = w.GVApi.escHtml;
     const fmt = w.GVApi.formatRp;
     const d = data || getPublicData();
+    const cfg = w.GOLDVEST_CONFIG || {};
+    const wa62 = String((d.settings && d.settings.WA_ADMIN) || cfg.DEFAULT_WA_ADMIN || '08561254689').replace(/^0/, '62');
     const syncClean = cleanSyncLabel(d.settings && d.settings.PRICE_LAST_SYNC);
-    const rows = (d.prices || []).filter(function (p) { return p.merek === _selectedBrandTab; })
+    const activeBrands = (d.brands && d.brands.length) ? d.brands : w.GVApi.BRANDS;
+    if (_selectedBrandTab !== OTHER_BRAND_KEY && activeBrands.indexOf(_selectedBrandTab) === -1) {
+      _selectedBrandTab = activeBrands[0] || 'Antam';
+    }
+    const isOtherTab = _selectedBrandTab === OTHER_BRAND_KEY;
+    const rows = isOtherTab ? [] : (d.prices || []).filter(function (p) { return p.merek === _selectedBrandTab; })
       .sort(function (a, b) { return Number(a.gramasi) - Number(b.gramasi); });
+
+    const otherCardHtml = ''
+      + '<div class="card stack-md text-center" style="padding:28px 20px">'
+      + '  <div style="color:var(--accent)">' + w.icon('message-circle', 34) + '</div>'
+      + '  <div class="stack-sm">'
+      + '    <h2 class="h2-title">Merek Lainnya (BSI, King Halim, dll.)</h2>'
+      + '    <p class="muted text-sm" style="margin:0;max-width:480px;margin-inline:auto">Punya emas batangan <strong>BSI, King Halim, MiniGold</strong>, atau merek resmi lainnya? Tanyakan langsung harga buyback terbaik hari ini ke tim GoldVest.</p>'
+      + '  </div>'
+      + '  <div class="row-gap" style="justify-content:center">'
+      + '    <a href="https://wa.me/' + esc(wa62) + '?text=' + encodeURIComponent('Assalamu\'alaikum Admin GoldVest, saya ingin tanya harga buyback emas merek lainnya (BSI / King Halim / lainnya).') + '" target="_blank" rel="noopener noreferrer" class="btn btn-gold">' + w.icon('message-circle', 16) + '<span>Tanya Harga via WhatsApp</span></a>'
+      + '    <button type="button" class="btn btn-outline" id="btn-other-to-calc">Isi Form di Kalkulator</button>'
+      + '  </div>'
+      + '</div>';
 
     container.innerHTML = ''
       + '<div class="container page-main stack-md">'
       + '  <div class="row-between">'
       + '    <div>'
       + '      <h1 class="h1-page">Harga Emas Hari Ini</h1>'
-      + '      <p class="muted text-sm" style="margin:4px 0 0">Pilih merek, lalu tap gramasi untuk langsung hitung &amp; jual.</p>'
+      + '      <p class="muted text-sm" style="margin:4px 0 0">Gramasi mengikuti toko resmi masing-masing merek. Tap baris untuk hitung &amp; jual.</p>'
       + '    </div>'
       + '    <span class="badge badge-success tabular"><span class="dot-live"></span> ' + esc(syncClean) + '</span>'
       + '  </div>'
       + '  <div class="brand-tabs-scroll" id="price-brand-tabs" role="tablist" aria-label="Pilih Merek Emas">'
-      + d.brands.map(function (b) {
+      + activeBrands.map(function (b) {
           return '<button type="button" role="tab" aria-selected="' + (b === _selectedBrandTab) + '" class="pill pill-white' + (b === _selectedBrandTab ? ' active' : '') + '" data-brand="' + esc(b) + '">' + esc(b) + '</button>';
         }).join('')
+      + '    <button type="button" role="tab" aria-selected="' + isOtherTab + '" class="pill pill-white' + (isOtherTab ? ' active' : '') + '" data-brand="' + OTHER_BRAND_KEY + '">Lainnya</button>'
       + '  </div>'
-      // MOBILE-FIRST PRICE LIST (100% PAS LAYAR HP, ZERO TERPOTONG)
-      + '  <div class="price-mobile-only">'
-      + '    <div class="price-mobile-list tabular">'
-      + '      <div class="price-m-head"><span>' + esc(_selectedBrandTab) + ' · Gramasi</span><span>Buyback GoldVest</span></div>'
-      + rows.map(function (r) {
-          const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
-          const bbg = r.buybackGv || r.harga_buyback_gv || 0;
-          const bon = Math.max(0, bbg - bbr);
-          return '<button type="button" class="price-m-row" data-pick-brand="' + esc(r.merek) + '" data-pick-gram="' + esc(r.gramasi) + '">'
-            + '<div>'
-            + '  <div class="price-m-gram">' + esc(r.gramasi) + ' g</div>'
-            + '  <div class="price-m-sub">Resmi ' + fmt(bbr) + '</div>'
-            + '</div>'
-            + '<div class="price-m-right">'
-            + '  <div class="price-m-gv">' + fmt(bbg) + '</div>'
-            + (bon > 0 ? '<span class="price-m-bonus">+' + fmt(bon) + ' di atas resmi</span>' : '')
-            + '</div>'
-            + '</button>';
-        }).join('')
-      + '    </div>'
-      + '  </div>'
-      // DESKTOP FULL TABLE
-      + '  <div class="table-wrap price-desktop-only">'
-      + '    <table>'
-      + '      <thead><tr>'
-      + '        <th>Gramasi</th><th class="text-right">Pasaran Resmi</th><th class="text-right">Buyback Resmi</th>'
-      + '        <th class="text-right col-highlight">Buyback GoldVest</th><th class="text-right">Bonus di Atas Resmi</th><th class="text-right">Aksi</th>'
-      + '      </tr></thead>'
-      + '      <tbody class="tabular">'
-      + rows.map(function (r) {
-          const pas = r.pasaranResmi || r.harga_pasaran_resmi || 0;
-          const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
-          const bbg = r.buybackGv || r.harga_buyback_gv || 0;
-          const bon = Math.max(0, bbg - bbr);
-          return '<tr>'
-            + '<td><strong>' + esc(r.gramasi) + ' g</strong></td>'
-            + '<td class="text-right muted">' + fmt(pas) + '</td>'
-            + '<td class="text-right muted">' + fmt(bbr) + '</td>'
-            + '<td class="text-right col-highlight">' + fmt(bbg) + '</td>'
-            + '<td class="text-right"><span class="badge badge-success">+' + fmt(bon) + '</span></td>'
-            + '<td class="text-right"><button type="button" class="btn btn-outline btn-sm" data-pick-brand="' + esc(r.merek) + '" data-pick-gram="' + esc(r.gramasi) + '">Hitung &amp; Jual</button></td>'
-            + '</tr>';
-        }).join('')
-      + '      </tbody>'
-      + '    </table>'
-      + '  </div>'
-      + '  <div class="gold-callout row-between">'
-      + '    <div><h2 class="h3-title">Siap kunci harga hari ini?</h2><p class="muted text-sm" style="margin:4px 0 0">Tap salah satu gramasi di atas atau buka kalkulator untuk lanjut via WhatsApp.</p></div>'
-      + '    <a href="#/" class="btn btn-gold">Buka Kalkulator</a>'
-      + '  </div>'
+      + (isOtherTab
+          ? otherCardHtml
+          : ''
+            // MOBILE-FIRST PRICE LIST (100% PAS LAYAR HP, ZERO TERPOTONG)
+            + '  <div class="price-mobile-only">'
+            + '    <div class="price-mobile-list tabular">'
+            + '      <div class="price-m-head"><span>' + esc(_selectedBrandTab) + ' · Gramasi</span><span>Buyback GoldVest</span></div>'
+            + rows.map(function (r) {
+                const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
+                const bbg = r.buybackGv || r.harga_buyback_gv || 0;
+                const bon = Math.max(0, bbg - bbr);
+                return '<button type="button" class="price-m-row" data-pick-brand="' + esc(r.merek) + '" data-pick-gram="' + esc(r.gramasi) + '">'
+                  + '<div>'
+                  + '  <div class="price-m-gram">' + esc(r.gramasi) + ' g</div>'
+                  + '  <div class="price-m-sub">Resmi ' + fmt(bbr) + '</div>'
+                  + '</div>'
+                  + '<div class="price-m-right">'
+                  + '  <div class="price-m-gv">' + fmt(bbg) + '</div>'
+                  + (bon > 0 ? '<span class="price-m-bonus">+' + fmt(bon) + ' di atas resmi</span>' : '')
+                  + '</div>'
+                  + '</button>';
+              }).join('')
+            + '    </div>'
+            + '  </div>'
+            // DESKTOP FULL TABLE
+            + '  <div class="table-wrap price-desktop-only">'
+            + '    <table>'
+            + '      <thead><tr>'
+            + '        <th>Gramasi</th><th class="text-right">Pasaran Resmi</th><th class="text-right">Buyback Resmi</th>'
+            + '        <th class="text-right col-highlight">Buyback GoldVest</th><th class="text-right">Bonus di Atas Resmi</th><th class="text-right">Aksi</th>'
+            + '      </tr></thead>'
+            + '      <tbody class="tabular">'
+            + rows.map(function (r) {
+                const pas = r.pasaranResmi || r.harga_pasaran_resmi || 0;
+                const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
+                const bbg = r.buybackGv || r.harga_buyback_gv || 0;
+                const bon = Math.max(0, bbg - bbr);
+                return '<tr>'
+                  + '<td><strong>' + esc(r.gramasi) + ' g</strong></td>'
+                  + '<td class="text-right muted">' + fmt(pas) + '</td>'
+                  + '<td class="text-right muted">' + fmt(bbr) + '</td>'
+                  + '<td class="text-right col-highlight">' + fmt(bbg) + '</td>'
+                  + '<td class="text-right"><span class="badge badge-success">+' + fmt(bon) + '</span></td>'
+                  + '<td class="text-right"><button type="button" class="btn btn-outline btn-sm" data-pick-brand="' + esc(r.merek) + '" data-pick-gram="' + esc(r.gramasi) + '">Hitung &amp; Jual</button></td>'
+                  + '</tr>';
+              }).join('')
+            + '      </tbody>'
+            + '    </table>'
+            + '  </div>'
+            + '  <div class="gold-callout row-between">'
+            + '    <div><h2 class="h3-title">Siap kunci harga hari ini?</h2><p class="muted text-sm" style="margin:4px 0 0">Tap salah satu gramasi di atas atau buka kalkulator untuk lanjut via WhatsApp.</p></div>'
+            + '    <a href="#/" class="btn btn-gold">Buka Kalkulator</a>'
+            + '  </div>')
       + '</div>';
+
+    const btnOtherCalc = container.querySelector('#btn-other-to-calc');
+    if (btnOtherCalc) {
+      btnOtherCalc.addEventListener('click', function () {
+        CalcState.merek = OTHER_BRAND_KEY;
+        location.hash = '#/';
+      });
+    }
 
     container.querySelector('#price-brand-tabs').addEventListener('click', function (e) {
       const btn = e.target.closest('[data-brand]');
@@ -429,7 +500,7 @@
       + '  <div class="card stack-sm" style="padding:14px">'
       + '    <input id="cat-q" type="search" class="input input-sm" placeholder="Cari merek / tahun / area..." value="' + esc(CatFilter.q) + '" />'
       + '    <div class="grid-3" style="gap:8px">'
-      + '      <select id="cat-merek" class="select select-sm"><option value="">Semua Merek (8)</option>'
+      + '      <select id="cat-merek" class="select select-sm"><option value="">Semua Merek</option>'
       + d.brands.map(function (b) { return '<option value="' + esc(b) + '"' + (CatFilter.merek === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
       + '      </select>'
       + '      <select id="cat-gram" class="select select-sm"><option value="">Semua Gramasi</option>'
@@ -697,7 +768,7 @@
       + '  <section class="grid-4">'
       + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('scale', 24) + '</div><h2 class="h3-title">Yadan bi Yadin</h2><p class="muted text-sm" style="margin:0">Serah terima fisik emas dan pembayaran tunai/mutasi terjadi di waktu dan tempat yang sama tanpa penundaan.</p></article>'
       + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('file-check', 24) + '</div><h2 class="h3-title">Akad Wakalah Jelas</h2><p class="muted text-sm" style="margin:0">Untuk skema perantara, besaran upah (ujrah) disepakati tertulis di awal sebelum barang dilepas ke pembeli/bandar.</p></article>'
-      + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('award', 24) + '</div><h2 class="h3-title">100% Emas Fisik</h2><p class="muted text-sm" style="margin:0">Hanya melayani logam mulia batangan fisik resmi dari 8 merek terverifikasi. Anti emas digital &amp; cicilan berbunga.</p></article>'
+      + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('award', 24) + '</div><h2 class="h3-title">100% Emas Fisik</h2><p class="muted text-sm" style="margin:0">Hanya melayani logam mulia batangan fisik resmi terverifikasi (Antam, Galeri 24, UBS, Lotus Archi, HRTA Gold, Waris Sampoerna &amp; merek resmi lainnya). Anti emas digital &amp; cicilan berbunga.</p></article>'
       + '    <article class="card stack-sm" style="padding:18px"><div style="color:var(--accent)">' + w.icon('shield-check', 24) + '</div><h2 class="h3-title">Anti Skema Segitiga</h2><p class="muted text-sm" style="margin:0">Pembeli dan penjual bertemu langsung atau melalui mekanisme wakil resmi dengan mutasi rekening terverifikasi.</p></article>'
       + '  </section>'
       + '  <section class="stack-md">'

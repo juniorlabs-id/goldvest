@@ -12,7 +12,7 @@
 
   const PUBLIC_META = {
     '': { title: 'GoldVest — Kalkulator Buyback & Jual Emas Batangan Syariah Jakarta Bekasi' },
-    'harga': { title: 'Harga Emas Harian 8 Merek — GoldVest' },
+    'harga': { title: 'Harga Emas Harian Resmi — GoldVest' },
     'katalog': { title: 'Katalog Emas Fisik Ready COD — GoldVest' },
     'syariah': { title: 'Jaminan Syariah & Protokol COD Aman — GoldVest' },
     'lacak': { title: 'Lacak Status Kunci Harga & Verifikasi QR — GoldVest' }
@@ -111,7 +111,7 @@
       + '<footer class="pub-footer">'
       + '  <div class="container grid-3">'
       + '    <div><div class="row-gap"><img src="assets/logo-goldvest-icon.jpg?v=1.1" alt="Logo GoldVest" width="34" height="34" style="border-radius:8px;object-fit:cover"><strong>GOLDVEST</strong></div><p style="color:var(--accent);font-weight:700;font-size:0.85rem;margin-top:8px">Emas Fisik. Harga Pasti. Transaksi Syariah.</p><p style="color:rgba(255,255,255,0.75);margin-top:6px">Platform jual-beli dan buyback logam mulia batangan fisik syariah (yadan bi yadin) wilayah ' + esc(areaText) + '.</p></div>'
-      + '    <div><strong style="color:var(--accent)">Layanan</strong><a href="#/">Kalkulator Buyback 10 Detik</a><a href="#/harga">Tabel Harga 8 Merek</a><a href="#/katalog">Katalog Emas Siap COD</a><a href="#/lacak">Lacak Status &amp; Cek QR</a></div>'
+      + '    <div><strong style="color:var(--accent)">Layanan</strong><a href="#/">Kalkulator Buyback 10 Detik</a><a href="#/harga">Tabel Harga Resmi</a><a href="#/katalog">Katalog Emas Siap COD</a><a href="#/lacak">Lacak Status &amp; Cek QR</a></div>'
       + '    <div><strong style="color:var(--accent)">Operasional COD</strong><p style="color:rgba(255,255,255,0.78);margin:8px 0 4px">' + esc(areaText) + '</p><p class="text-xs" style="color:rgba(255,255,255,0.6)">08:30 – 20:00 WIB · 100% Emas Fisik · goldvest.web.id</p><a href="#/admin/login" class="text-xs" style="color:rgba(255,255,255,0.45);margin-top:10px">Ruang Admin</a></div>'
       + '  </div>'
       + '</footer>'

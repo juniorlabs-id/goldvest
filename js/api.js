@@ -118,26 +118,34 @@
   }
 
   // ---------- Seed Data Default / Mode Pratinjau Lokal ----------
-  const BRANDS = ['Antam', 'Galeri 24', 'UBS', 'Lotus Archi', 'King Halim', 'Emasku', 'Waris Sampoerna', 'BSI'];
-  const WEIGHTS = [0.5, 1, 2, 3, 5, 10, 25, 50, 100];
+  const BRANDS = ['Antam', 'Galeri 24', 'UBS', 'Lotus Archi', 'HRTA Gold', 'Waris Sampoerna'];
+  const WEIGHTS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 25, 50, 100, 250, 500, 1000];
+  const OFFICIAL_WEIGHTS_BY_BRAND = {
+    'Antam':           [0.5, 1, 2, 3, 5, 10, 25, 50, 100, 250, 500, 1000],
+    'Galeri 24':       [0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000],
+    'UBS':             [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 25, 50, 100],
+    'Lotus Archi':     [0.1, 0.2, 0.5, 1, 2, 5, 10, 25, 50, 100],
+    'HRTA Gold':       [0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50, 100, 125, 150, 175, 200, 250, 500, 1000],
+    'Waris Sampoerna': [0.5, 1, 2, 5, 10, 25, 50, 100]
+  };
 
   function buildSeedPrices() {
     const base1g = {
-      'Antam': 2495000, 'Galeri 24': 2460000, 'UBS': 2450000, 'Lotus Archi': 2440000,
-      'King Halim': 2435000, 'Emasku': 2430000, 'Waris Sampoerna': 2438000, 'BSI': 2455000
+      'Antam': 2514000, 'Galeri 24': 2372000, 'UBS': 2298100,
+      'Lotus Archi': 2303000, 'HRTA Gold': 2305000, 'Waris Sampoerna': 2432000
     };
     const bb1g = {
-      'Antam': 2340000, 'Galeri 24': 2305000, 'UBS': 2295000, 'Lotus Archi': 2285000,
-      'King Halim': 2280000, 'Emasku': 2278000, 'Waris Sampoerna': 2282000, 'BSI': 2300000
+      'Antam': 2171000, 'Galeri 24': 2233000, 'UBS': 2155000,
+      'Lotus Archi': 2170000, 'HRTA Gold': 2169000, 'Waris Sampoerna': 2301000
     };
     const out = [];
     BRANDS.forEach(function (merek) {
-      WEIGHTS.forEach(function (g) {
+      (OFFICIAL_WEIGHTS_BY_BRAND[merek] || [0.5, 1, 2, 5, 10, 25, 50, 100]).forEach(function (g) {
         const pasaran = Math.round((base1g[merek] * g * (g >= 50 ? 0.978 : g >= 10 ? 0.985 : 1)) / 1000) * 1000;
         const bbResmi = Math.round((bb1g[merek] * g) / 1000) * 1000;
-        const bonus = Math.round(10000 * g);
+        const bonus = g >= 0.5 ? Math.round(10000 * g) : Math.round((10000 * g) / 500) * 500;
         const bbGv = bbResmi + bonus;
-        const jualGv = Math.round((pasaran * 0.992) / 1000) * 1000;
+        const jualGv = pasaran >= 100000 ? Math.round((pasaran * 0.995) / 1000) * 1000 : pasaran;
         const spreadRp = Math.max(0, jualGv - bbGv);
         const spreadPct = jualGv > 0 ? Math.round((spreadRp / jualGv) * 10000) / 100 : 0;
         out.push({
@@ -146,7 +154,7 @@
           pasaranResmi: pasaran, buybackResmi: bbResmi, bonusGv: bonus, buybackGv: bbGv, jualGv: jualGv,
           harga_pasaran_resmi: pasaran, harga_buyback_resmi: bbResmi, bonus_buyback_gv: bonus,
           harga_buyback_gv: bbGv, harga_jual_gv: jualGv, spread_rp: spreadRp, spread_persen: spreadPct,
-          updatedAt: '26 Nov 2026 · 08:45 WIB'
+          updatedAt: 'Hari ini'
         });
       });
     });
