@@ -423,20 +423,22 @@
     container.innerHTML = ''
       + '<div class="container page-main stack-lg">'
       + '  <div>'
-      + '    <h1 class="h1-page">Katalog Emas Fisik Siap COD</h1>'
-      + '    <p class="muted" style="margin:6px 0 0">Stok batangan resmi (stok pribadi &amp; jaringan terverifikasi) siap cek fisik bersama &amp; serah terima langsung Jakarta &amp; Bekasi.</p>'
+      + '    <h1 class="h1-page">Katalog Emas Siap COD</h1>'
+      + '    <p class="muted text-sm" style="margin:4px 0 0">Stok batangan resmi siap cek fisik bersama &amp; serah terima langsung Jakarta &amp; Sekitarnya.</p>'
       + '  </div>'
-      + '  <div class="card grid-4" style="padding:16px">'
+      + '  <div class="card stack-sm" style="padding:14px">'
       + '    <input id="cat-q" type="search" class="input input-sm" placeholder="Cari merek / tahun / area..." value="' + esc(CatFilter.q) + '" />'
-      + '    <select id="cat-merek" class="select select-sm"><option value="">Semua Merek (8)</option>'
+      + '    <div class="grid-3" style="gap:8px">'
+      + '      <select id="cat-merek" class="select select-sm"><option value="">Semua Merek (8)</option>'
       + d.brands.map(function (b) { return '<option value="' + esc(b) + '"' + (CatFilter.merek === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
-      + '    </select>'
-      + '    <select id="cat-gram" class="select select-sm"><option value="">Semua Gramasi</option>'
+      + '      </select>'
+      + '      <select id="cat-gram" class="select select-sm"><option value="">Semua Gramasi</option>'
       + [1, 5, 10, 25, 50, 100].map(function (g) { return '<option value="' + g + '"' + (CatFilter.gram === String(g) ? ' selected' : '') + '>' + g + ' g</option>'; }).join('')
-      + '    </select>'
-      + '    <select id="cat-area" class="select select-sm"><option value="">Jakarta &amp; Bekasi</option>'
-      + ['Jakarta', 'Bekasi'].map(function (a) { return '<option value="' + a + '"' + (CatFilter.area === a ? ' selected' : '') + '>' + a + '</option>'; }).join('')
-      + '    </select>'
+      + '      </select>'
+      + '      <select id="cat-area" class="select select-sm"><option value="">Semua Area</option>'
+      + ['Jakarta', 'Bekasi', 'Depok', 'Tangerang', 'Bogor'].map(function (a) { return '<option value="' + a + '"' + (CatFilter.area === a ? ' selected' : '') + '>' + a + '</option>'; }).join('')
+      + '      </select>'
+      + '    </div>'
       + '  </div>'
       + (list.length
           ? '<div class="grid-3">' + list.map(function (c) {
