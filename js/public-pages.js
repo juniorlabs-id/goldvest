@@ -22,10 +22,92 @@
     merekLainnya: '',
     gramasi: 10,
     keping: 1,
+    kota: 'Jakarta Selatan',
+    kecamatan: 'Tebet',
+    kelurahan: 'Tebet Barat',
+    kelurahanLain: '',
     kelengkapan: { 'Sertifikat': true, 'Kemasan Utuh': true, 'Nota Pembelian': false },
     fotoEmasB64: '',
     fotoSertifB64: ''
   };
+
+  function renderCascadeAreaHtml(prefix, st) {
+    const esc = w.GVApi.escHtml;
+    const W = w.GVWilayah;
+    const kotaList = W ? W.getKotaList() : ['Jakarta Selatan'];
+    if (!st.kota || kotaList.indexOf(st.kota) === -1) st.kota = kotaList[0] || '';
+    const kecList = W ? W.getKecamatanList(st.kota) : [];
+    if (!st.kecamatan || kecList.indexOf(st.kecamatan) === -1) st.kecamatan = kecList[0] || '';
+    const kelList = W ? W.getKelurahanList(st.kota, st.kecamatan) : [];
+    const isKelOther = st.kelurahan === '__LAIN__';
+    if (!isKelOther && (!st.kelurahan || kelList.indexOf(st.kelurahan) === -1)) st.kelurahan = kelList[0] || '';
+
+    return ''
+      + '<div class="field">'
+      + '  <span class="label">Area COD (Kota · Kecamatan · Kelurahan) *</span>'
+      + '  <div class="area-cascade">'
+      + '    <select id="' + prefix + '-kota" class="select select-sm" aria-label="Pilih Kota atau Kabupaten">'
+      + kotaList.map(function (k) { return '<option value="' + esc(k) + '"' + (k === st.kota ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('')
+      + '    </select>'
+      + '    <select id="' + prefix + '-kec" class="select select-sm" aria-label="Pilih Kecamatan">'
+      + kecList.map(function (kc) { return '<option value="' + esc(kc) + '"' + (kc === st.kecamatan ? ' selected' : '') + '>' + esc(kc) + '</option>'; }).join('')
+      + '    </select>'
+      + '    <select id="' + prefix + '-kel" class="select select-sm" aria-label="Pilih Kelurahan">'
+      + kelList.map(function (kl) { return '<option value="' + esc(kl) + '"' + (kl === st.kelurahan ? ' selected' : '') + '>' + esc(kl) + '</option>'; }).join('')
+      + '      <option value="__LAIN__"' + (isKelOther ? ' selected' : '') + '>Lainnya (ketik manual)</option>'
+      + '    </select>'
+      + '  </div>'
+      + '  <input id="' + prefix + '-kel-lain" type="text" class="input input-sm' + (isKelOther ? '' : ' hidden') + '" style="margin-top:6px" placeholder="Ketik nama kelurahan / desa..." value="' + esc(st.kelurahanLain || '') + '" />'
+      + '</div>';
+  }
+
+  function bindCascadeArea(root, prefix, st) {
+    const W = w.GVWilayah;
+    const elKota = root.querySelector('#' + prefix + '-kota');
+    const elKec = root.querySelector('#' + prefix + '-kec');
+    const elKel = root.querySelector('#' + prefix + '-kel');
+    const elKelLain = root.querySelector('#' + prefix + '-kel-lain');
+    if (!elKota || !elKec || !elKel || !W) return;
+
+    function fillSelect(sel, list, addOther) {
+      sel.innerHTML = list.map(function (x) {
+        return '<option value="' + w.GVApi.escHtml(x) + '">' + w.GVApi.escHtml(x) + '</option>';
+      }).join('') + (addOther ? '<option value="__LAIN__">Lainnya (ketik manual)</option>' : '');
+    }
+
+    elKota.addEventListener('change', function () {
+      st.kota = elKota.value;
+      const kecs = W.getKecamatanList(st.kota);
+      st.kecamatan = kecs[0] || '';
+      fillSelect(elKec, kecs, false);
+      const kels = W.getKelurahanList(st.kota, st.kecamatan);
+      st.kelurahan = kels[0] || '';
+      fillSelect(elKel, kels, true);
+      if (elKelLain) elKelLain.classList.add('hidden');
+    });
+
+    elKec.addEventListener('change', function () {
+      st.kecamatan = elKec.value;
+      const kels = W.getKelurahanList(st.kota, st.kecamatan);
+      st.kelurahan = kels[0] || '';
+      fillSelect(elKel, kels, true);
+      if (elKelLain) elKelLain.classList.add('hidden');
+    });
+
+    elKel.addEventListener('change', function () {
+      st.kelurahan = elKel.value;
+      if (elKelLain) elKelLain.classList.toggle('hidden', st.kelurahan !== '__LAIN__');
+    });
+
+    if (elKelLain) {
+      elKelLain.addEventListener('input', function () { st.kelurahanLain = elKelLain.value; });
+    }
+  }
+
+  function resolveCascadeArea(st) {
+    const kel = st.kelurahan === '__LAIN__' ? (st.kelurahanLain || '').trim() : st.kelurahan;
+    return w.GVWilayah ? w.GVWilayah.formatArea(st.kota, st.kecamatan, kel) : [kel, st.kecamatan, st.kota].filter(Boolean).join(', ');
+  }
 
   function cleanSyncLabel(raw) {
     return String(raw || 'Hari ini').replace(/\s*\([^)]*\)\s*/g, '').trim() || 'Hari ini';
@@ -69,15 +151,12 @@
   // ==========================================================================
   // W-01 & W-02: HOME — KALKULATOR 10 DETIK + FORM KUNCI HARGA (MINIMALIS)
   // ==========================================================================
-  function getQuickWeightsForBrand(prices, merek) {
+  function getOfficialWeightsForBrand(prices, merek) {
     const avail = (prices || []).filter(function (p) { return p.merek === merek; })
       .map(function (p) { return Number(p.gramasi); })
-      .filter(function (g) { return g > 0; })
-      .sort(function (a, b) { return a - b; });
-    const preferred = [1, 5, 10, 25, 50, 100];
-    if (!avail.length) return preferred;
-    const picked = preferred.filter(function (g) { return avail.indexOf(g) > -1; });
-    return picked.length >= 4 ? picked : avail.slice(0, 6);
+      .filter(function (g) { return g > 0; });
+    const uniq = Array.from(new Set(avail)).sort(function (a, b) { return a - b; });
+    return uniq.length ? uniq : [0.5, 1, 2, 5, 10, 25, 50, 100];
   }
 
   function renderHome(container, data) {
@@ -89,11 +168,14 @@
     const syncClean = cleanSyncLabel(d.settings && d.settings.PRICE_LAST_SYNC);
     const activeBrands = (d.brands && d.brands.length) ? d.brands : w.GVApi.BRANDS;
     const isOther = CalcState.merek === OTHER_BRAND_KEY;
+    const brandWeights = isOther ? [1, 5, 10, 25, 50, 100] : getOfficialWeightsForBrand(d.prices, CalcState.merek);
+    if (!isOther && brandWeights.indexOf(Number(CalcState.gramasi)) === -1) {
+      CalcState.gramasi = brandWeights.indexOf(10) > -1 ? 10 : (brandWeights.indexOf(1) > -1 ? 1 : brandWeights[0]);
+    }
     const row = isOther ? null : findPriceRow(d.prices, CalcState.merek, CalcState.gramasi);
     const totalGv = row ? ((row.buybackGv || row.harga_buyback_gv || 0) * CalcState.keping) : 0;
     const totalResmi = row ? ((row.buybackResmi || row.harga_buyback_resmi || 0) * CalcState.keping) : 0;
     const diff = Math.max(0, totalGv - totalResmi);
-    const quickWeights = isOther ? [1, 5, 10, 25, 50, 100] : getQuickWeightsForBrand(d.prices, CalcState.merek);
 
     container.innerHTML = ''
       + '<section class="hero">'
@@ -105,7 +187,7 @@
       + '</section>'
       + '<div class="container page-main stack-md">'
       + '  <div class="grid-2">'
-      // CARD 1: KALKULATOR (BERSIH & LANGSUNG TERLIHAT HASILNYA)
+      // CARD 1: KALKULATOR (GRAMASI PERSIS SESUAI MENU BUYBACK HARI INI)
       + '    <article class="card stack-md">'
       + '      <div class="field">'
       + '        <label class="label" for="calc-brand">Jenis Emas</label>'
@@ -120,10 +202,13 @@
       + '        <label class="label" for="calc-other-name">Sebutkan Merek Emas Anda</label>'
       + '        <input id="calc-other-name" type="text" class="input" value="' + esc(CalcState.merekLainnya) + '" placeholder="Contoh: BSI, King Halim, MiniGold, dll." />'
       + '      </div>'
-      + '      <div class="weight-grid" id="calc-pills">'
-      + quickWeights.map(function (g) {
+      + '      <div class="field">'
+      + '        <span class="label">Pilih Gramasi' + (isOther ? '' : ' Resmi ' + esc(CalcState.merek)) + '</span>'
+      + '        <div class="weight-grid" id="calc-pills">'
+      + brandWeights.map(function (g) {
           return '<button type="button" class="pill tabular' + (Number(CalcState.gramasi) === g ? ' active' : '') + '" data-weight="' + g + '">' + g + ' g</button>';
         }).join('')
+      + '        </div>'
       + '      </div>'
       + '      <div class="sand-box" id="calc-result-box">'
       + (isOther
@@ -142,18 +227,23 @@
             + '  <span id="calc-official-ref" class="text-xs muted tabular">Update ' + esc(syncClean) + '</span>'
             + '</div>')
       + '      </div>'
-      + '      <div class="grid-2-always">'
-      + '        <div class="field">'
-      + '          <label class="label" for="calc-weight">Gramasi Lain (g)</label>'
-      + '          <input id="calc-weight" type="number" step="0.05" min="0.05" value="' + esc(CalcState.gramasi) + '" class="input input-sm tabular" />'
-      + '        </div>'
-      + '        <div class="field">'
-      + '          <label class="label" for="calc-pieces">Jumlah Keping</label>'
-      + '          <input id="calc-pieces" type="number" min="1" max="500" value="' + esc(CalcState.keping) + '" class="input input-sm tabular" />'
-      + '        </div>'
-      + '      </div>'
+      + (isOther
+          ? '<div class="grid-2-always">'
+            + '  <div class="field">'
+            + '    <label class="label" for="calc-weight">Gramasi (g)</label>'
+            + '    <input id="calc-weight" type="number" step="0.05" min="0.05" value="' + esc(CalcState.gramasi) + '" class="input input-sm tabular" />'
+            + '  </div>'
+            + '  <div class="field">'
+            + '    <label class="label" for="calc-pieces">Jumlah Keping</label>'
+            + '    <input id="calc-pieces" type="number" min="1" max="500" value="' + esc(CalcState.keping) + '" class="input input-sm tabular" />'
+            + '  </div>'
+            + '</div>'
+          : '<div class="field">'
+            + '  <label class="label" for="calc-pieces">Jumlah Keping</label>'
+            + '  <input id="calc-pieces" type="number" min="1" max="500" value="' + esc(CalcState.keping) + '" class="input input-sm tabular" />'
+            + '</div>')
       + '    </article>'
-      // CARD 2: FORM JUAL & KUNCI HARGA (RINGKAS)
+      // CARD 2: FORM JUAL & KUNCI HARGA (RINGKAS + AREA COD BERTINGKAT)
       + '    <article class="card stack-md">'
       + '      <h2 class="h2-title">' + (isOther ? 'Tanya Harga via WhatsApp' : 'Ajukan Kunci Harga') + '</h2>'
       + '      <form id="lead-form" class="stack-md" novalidate>'
@@ -165,12 +255,7 @@
       + '          <label class="label" for="lead-wa">Nomor WhatsApp *</label>'
       + '          <input id="lead-wa" type="tel" required placeholder="0812-xxxx-xxxx" class="input tabular" />'
       + '        </div>'
-      + '        <div class="field">'
-      + '          <label class="label" for="lead-area">Kota / Area COD *</label>'
-      + '          <select id="lead-area" class="select">'
-      + AREAS.map(function (a) { return '<option value="' + esc(a) + '">' + esc(a) + '</option>'; }).join('')
-      + '          </select>'
-      + '        </div>'
+      + renderCascadeAreaHtml('lead', CalcState)
       + '        <div class="field">'
       + '          <span class="label">Kelengkapan</span>'
       + '          <div class="pills-wrap" id="comp-pills">'
@@ -202,6 +287,9 @@
       + '  <p class="trust-inline">COD aman · Tanpa riba (<em>yadan bi yadin</em>) · Harga disepakati sebelum bertemu</p>'
       + '</div>';
 
+    // Bind Cascading Area COD (Kota -> Kecamatan -> Kelurahan)
+    bindCascadeArea(container, 'lead', CalcState);
+
     // Bind Calculator Events (0ms instant recalc)
     function updateCalcUI() {
       if (CalcState.merek === OTHER_BRAND_KEY) return;
@@ -231,19 +319,23 @@
       const btn = e.target.closest('[data-weight]');
       if (!btn) return;
       CalcState.gramasi = Number(btn.getAttribute('data-weight'));
-      container.querySelector('#calc-weight').value = CalcState.gramasi;
+      const elW = container.querySelector('#calc-weight');
+      if (elW) elW.value = CalcState.gramasi;
       container.querySelectorAll('#calc-pills .pill').forEach(function (p) {
         p.classList.toggle('active', Number(p.getAttribute('data-weight')) === CalcState.gramasi);
       });
       updateCalcUI();
     });
-    container.querySelector('#calc-weight').addEventListener('input', function (e) {
-      CalcState.gramasi = Math.max(0.05, Number(e.target.value) || 0.05);
-      container.querySelectorAll('#calc-pills .pill').forEach(function (p) {
-        p.classList.toggle('active', Number(p.getAttribute('data-weight')) === CalcState.gramasi);
+    const elWeight = container.querySelector('#calc-weight');
+    if (elWeight) {
+      elWeight.addEventListener('input', function (e) {
+        CalcState.gramasi = Math.max(0.05, Number(e.target.value) || 0.05);
+        container.querySelectorAll('#calc-pills .pill').forEach(function (p) {
+          p.classList.toggle('active', Number(p.getAttribute('data-weight')) === CalcState.gramasi);
+        });
+        updateCalcUI();
       });
-      updateCalcUI();
-    });
+    }
     container.querySelector('#calc-pieces').addEventListener('input', function (e) {
       CalcState.keping = Math.max(1, parseInt(e.target.value, 10) || 1);
       updateCalcUI();
@@ -288,7 +380,7 @@
       const btn = container.querySelector('#lead-submit-btn');
       const nama = container.querySelector('#lead-nama').value.trim();
       const wa = container.querySelector('#lead-wa').value.trim();
-      const area = container.querySelector('#lead-area').value;
+      const area = resolveCascadeArea(CalcState);
       const isOtherLead = CalcState.merek === OTHER_BRAND_KEY;
       const customBrand = (CalcState.merekLainnya || '').trim();
       const finalMerek = isOtherLead ? ('Lainnya: ' + (customBrand || 'Belum disebutkan')) : CalcState.merek;
@@ -379,7 +471,7 @@
       + '<div class="container page-main stack-md">'
       + '  <div class="row-between">'
       + '    <div>'
-      + '      <h1 class="h1-page">Harga Emas Hari Ini</h1>'
+      + '      <h1 class="h1-page">Buyback Hari Ini</h1>'
       + '      <p class="muted text-sm" style="margin:4px 0 0">Gramasi mengikuti toko resmi masing-masing merek. Tap baris untuk hitung &amp; jual.</p>'
       + '    </div>'
       + '    <span class="badge badge-success tabular"><span class="dot-live"></span> ' + esc(syncClean) + '</span>'
@@ -414,22 +506,20 @@
               }).join('')
             + '    </div>'
             + '  </div>'
-            // DESKTOP FULL TABLE
+            // DESKTOP FULL TABLE (TANPA HARGA PASARAN RESMI — FOKUS BUYBACK)
             + '  <div class="table-wrap price-desktop-only">'
             + '    <table>'
             + '      <thead><tr>'
-            + '        <th>Gramasi</th><th class="text-right">Pasaran Resmi</th><th class="text-right">Buyback Resmi</th>'
+            + '        <th>Gramasi</th><th class="text-right">Buyback Resmi</th>'
             + '        <th class="text-right col-highlight">Buyback GoldVest</th><th class="text-right">Bonus di Atas Resmi</th><th class="text-right">Aksi</th>'
             + '      </tr></thead>'
             + '      <tbody class="tabular">'
             + rows.map(function (r) {
-                const pas = r.pasaranResmi || r.harga_pasaran_resmi || 0;
                 const bbr = r.buybackResmi || r.harga_buyback_resmi || 0;
                 const bbg = r.buybackGv || r.harga_buyback_gv || 0;
                 const bon = Math.max(0, bbg - bbr);
                 return '<tr>'
                   + '<td><strong>' + esc(r.gramasi) + ' g</strong></td>'
-                  + '<td class="text-right muted">' + fmt(pas) + '</td>'
                   + '<td class="text-right muted">' + fmt(bbr) + '</td>'
                   + '<td class="text-right col-highlight">' + fmt(bbg) + '</td>'
                   + '<td class="text-right"><span class="badge badge-success">+' + fmt(bon) + '</span></td>'
@@ -567,6 +657,12 @@
     const esc = w.GVApi.escHtml;
     const fmt = w.GVApi.formatRp;
     const price = item.harga || item.harga_jual_publik || 0;
+    const ordAreaState = {
+      kota: CalcState.kota || 'Jakarta Selatan',
+      kecamatan: CalcState.kecamatan || 'Tebet',
+      kelurahan: CalcState.kelurahan || 'Tebet Barat',
+      kelurahanLain: ''
+    };
 
     w.GVApp.openModal('Pesan & Janjian COD', ''
       + '<div class="stack-md">'
@@ -577,9 +673,7 @@
       + '  <form id="order-modal-form" class="stack-sm">'
       + '    <div class="field"><label class="label" for="ord-nama">Nama Pembeli *</label><input id="ord-nama" class="input" required placeholder="Contoh: Ibu Nadia" /></div>'
       + '    <div class="field"><label class="label" for="ord-wa">Nomor WhatsApp *</label><input id="ord-wa" type="tel" class="input tabular" required placeholder="0812-xxxx-xxxx" /></div>'
-      + '    <div class="field"><label class="label" for="ord-area">Area COD *</label><select id="ord-area" class="select">'
-      + AREAS.map(function (a) { return '<option value="' + esc(a) + '">' + esc(a) + '</option>'; }).join('')
-      + '    </select></div>'
+      + renderCascadeAreaHtml('ord', ordAreaState)
       + '    <div class="field"><label class="label" for="ord-jadwal">Usulan Jadwal &amp; Lokasi Ramai</label><input id="ord-jadwal" class="input" placeholder="Besok 13:00 WIB · Bank / Mall ber-CCTV" /></div>'
       + '    <div class="row-gap" style="margin-top:8px">'
       + '      <button type="button" class="btn btn-outline" data-close-modal="1">Batal</button>'
@@ -590,18 +684,20 @@
 
     const form = document.getElementById('order-modal-form');
     if (form) {
+      bindCascadeArea(form, 'ord', ordAreaState);
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
         const btn = document.getElementById('ord-submit');
         btn.disabled = true; btn.textContent = 'Menyimpan pesanan...';
+        const areaText = resolveCascadeArea(ordAreaState);
         const res = await w.GVApi.api('createOrder', {
           id_stok: item.id || item.id_stok,
           merek: item.merek, gramasi: item.gramasi, jumlah_keping: 1,
           harga_deal: price,
           nama_pembeli: document.getElementById('ord-nama').value.trim(),
           no_wa: document.getElementById('ord-wa').value.trim(),
-          kota_area: document.getElementById('ord-area').value,
-          lokasi_cod: document.getElementById('ord-area').value,
+          kota_area: areaText,
+          lokasi_cod: areaText,
           jadwal_cod: document.getElementById('ord-jadwal').value.trim()
         });
         if (res && res.success) {
