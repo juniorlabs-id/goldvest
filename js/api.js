@@ -131,7 +131,7 @@
 
   function buildSeedPrices() {
     const base1g = {
-      'Antam': 2514000, 'Galeri 24': 2372000, 'UBS': 2298100,
+      'Antam': 2505000, 'Galeri 24': 2372000, 'UBS': 2298100,
       'Lotus Archi': 2303000, 'HRTA Gold': 2305000, 'Waris Sampoerna': 2432000
     };
     const bb1g = {
